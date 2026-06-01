@@ -1,59 +1,54 @@
-# Blog
+# Blog Monorepo
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.6.
+Minimal blog CMS monorepo.
 
-## Development server
+## Apps
 
-To start a local development server, run:
+- `apps/public-web`: Angular visitor-facing site, configured for SSG.
+- `apps/admin-web`: Angular CSR admin CMS with TipTap editing.
+- `apps/api-server`: ASP.NET Core Web API with PostgreSQL, cookie auth, article CRUD, and image uploads.
 
-```bash
-ng serve
-```
+## Install
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+Use an even-numbered Node.js LTS release. This repo includes `.nvmrc` with Node 24.
 
 ```bash
-ng generate component component-name
+nvm use
+npm install
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## Admin Web
 
 ```bash
-ng generate --help
+npm run start:admin
+npm run build:admin
+npm run test:admin
 ```
 
-## Building
+The admin app expects the API at `http://localhost:5144/api` and uses an HttpOnly cookie session.
 
-To build the project run:
+## API Server
 
 ```bash
-ng build
+cp .env.example .env
+# Edit .env and choose a local BLOG_DB_PASSWORD.
+docker compose up -d blog-db
+
+cd apps/api-server
+dotnet restore
+dotnet user-secrets init
+dotnet user-secrets set "ConnectionStrings:BlogDb" "Host=localhost;Port=5433;Database=blog_cms;Username=viacharles;Password=YOUR_LOCAL_BLOG_DB_PASSWORD"
+export BLOG_ADMIN_EMAIL="admin@example.com"
+export BLOG_ADMIN_PASSWORD="replace-with-a-strong-local-password"
+dotnet ef database update
+dotnet run
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+See `apps/api-server/appsettings.Development.example.json` for a local config shape. Do not commit real secrets.
 
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+## Public Web
 
 ```bash
-ng test
+npm run start:public
+npm run build:public
 ```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.

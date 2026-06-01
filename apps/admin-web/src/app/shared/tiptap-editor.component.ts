@@ -1,0 +1,376 @@
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  EventEmitter,
+  inject,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  SimpleChanges,
+  ViewChild
+} from '@angular/core';
+import { OverlayService } from '@blog/ui';
+import { JSONContent, Editor } from '@tiptap/core';
+import { Mark } from '@tiptap/pm/model';
+import StarterKit from '@tiptap/starter-kit';
+import Image from '@tiptap/extension-image';
+import Link from '@tiptap/extension-link';
+
+import { ImageUploadService } from '../core/image-upload.service';
+import { LinkDialogComponent, LinkDialogData, LinkDialogResult } from './link-dialog.component';
+
+const emptyDocument: JSONContent = {
+  type: 'doc',
+  content: [
+    {
+      type: 'paragraph'
+    }
+  ]
+};
+
+interface LinkEditContext {
+  from: number;
+  to: number;
+  text: string;
+  url: string;
+}
+
+@Component({
+  selector: 'app-tiptap-editor',
+  templateUrl: './tiptap-editor.component.html',
+  styleUrl: './tiptap-editor.component.scss'
+})
+export class TiptapEditorComponent implements AfterViewInit, OnChanges, OnDestroy {
+  private static readonly maxImageDimension = 500;
+  private static readonly outputMimeType = 'image/webp';
+  private static readonly outputQuality = 0.85;
+
+  private readonly imageUpload = inject(ImageUploadService);
+  private readonly overlay = inject(OverlayService);
+  private isApplyingInput = false;
+  private pendingLinkContext?: LinkEditContext;
+
+  @Input() content: JSONContent = emptyDocument;
+  @Output() contentChange = new EventEmitter<JSONContent>();
+  @Output() uploadError = new EventEmitter<string>();
+  @ViewChild('editorHost') private editorHost?: ElementRef<HTMLElement>;
+
+  editor?: Editor;
+
+  ngAfterViewInit() {
+    this.editor = new Editor({
+      element: this.editorHost?.nativeElement,
+      extensions: [
+        StarterKit.configure({
+          link: false
+        }),
+        Link.configure({
+          openOnClick: false,
+          HTMLAttributes: {
+            target: '_blank',
+            rel: 'noopener noreferrer'
+          }
+        }),
+        Image.configure({
+          allowBase64: false,
+          inline: false
+        })
+      ],
+      content: this.content,
+      editorProps: {
+        attributes: {
+          class: 'editor-surface',
+          spellcheck: 'true'
+        },
+        handlePaste: (_view, event) => this.handlePaste(event)
+      },
+      onUpdate: ({ editor }) => {
+        if (!this.isApplyingInput) {
+          this.contentChange.emit(editor.getJSON());
+        }
+      }
+    });
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['content'] && this.content && this.editor) {
+      if (this.isSameContent(this.content, this.editor.getJSON())) {
+        return;
+      }
+
+      this.isApplyingInput = true;
+      this.editor.commands.setContent(this.content);
+      this.isApplyingInput = false;
+    }
+  }
+
+  ngOnDestroy() {
+    this.editor?.destroy();
+  }
+
+  setParagraph() {
+    this.editor?.chain().focus().setParagraph().run();
+  }
+
+  toggleHeading() {
+    this.editor?.chain().focus().toggleHeading({ level: 2 }).run();
+  }
+
+  toggleBold() {
+    this.editor?.chain().focus().toggleBold().run();
+  }
+
+  toggleItalic() {
+    this.editor?.chain().focus().toggleItalic().run();
+  }
+
+  toggleBulletList() {
+    this.editor?.chain().focus().toggleBulletList().run();
+  }
+
+  toggleCodeBlock() {
+    this.editor?.chain().focus().toggleCodeBlock().run();
+  }
+
+  openLinkDialog() {
+    if (!this.editor) {
+      return;
+    }
+
+    const context = this.getLinkEditContext();
+    this.pendingLinkContext = context;
+
+    const data: LinkDialogData = {
+      url: context.url,
+      text: context.text
+    };
+
+    const ref = this.overlay.open<LinkDialogData, LinkDialogResult>(LinkDialogComponent, {
+      data,
+      config: {
+        ariaLabel: 'Insert link',
+        closeOnBackdrop: true,
+        panelClass: 'fullscreen'
+      }
+    });
+
+    ref.afterClosed$.subscribe((result) => {
+      if (result) {
+        this.insertLink(result, this.pendingLinkContext);
+      }
+
+      this.pendingLinkContext = undefined;
+    });
+  }
+
+  private handlePaste(event: ClipboardEvent): boolean {
+    const files = Array.from(event.clipboardData?.files ?? []).filter((file) => file.type.startsWith('image/'));
+    if (files.length === 0) {
+      return false;
+    }
+
+    event.preventDefault();
+
+    void this.uploadPastedImages(files);
+
+    return true;
+  }
+
+  private async uploadPastedImages(files: File[]) {
+    for (const file of files) {
+      try {
+        const optimizedFile = await this.optimizeImage(file);
+        this.imageUpload.upload(optimizedFile).subscribe({
+          next: ({ url }) => {
+            this.editor?.chain().focus().setImage({ src: url, alt: file.name }).run();
+          },
+          error: () => this.uploadError.emit('圖片上傳失敗，請確認格式是 PNG、JPEG 或 WebP，且檔案大小未超過限制。')
+        });
+      } catch {
+        this.uploadError.emit('圖片處理失敗，請換一張圖片再試一次。');
+      }
+    }
+  }
+
+  private getLinkEditContext(): LinkEditContext {
+    if (!this.editor) {
+      return {
+        from: 0,
+        to: 0,
+        text: '',
+        url: ''
+      };
+    }
+
+    const { from, to, empty } = this.editor.state.selection;
+    if (!empty) {
+      return {
+        from,
+        to,
+        text: this.editor.state.doc.textBetween(from, to, ' ').trim(),
+        url: this.editor.getAttributes('link')['href'] ?? ''
+      };
+    }
+
+    return this.getActiveLinkContext() ?? {
+      from,
+      to,
+      text: '',
+      url: this.editor.getAttributes('link')['href'] ?? ''
+    };
+  }
+
+  private getActiveLinkContext(): LinkEditContext | null {
+    if (!this.editor?.isActive('link')) {
+      return null;
+    }
+
+    const { state } = this.editor;
+    const linkType = state.schema.marks['link'];
+    const href = this.editor.getAttributes('link')['href'];
+    const $from = state.selection.$from;
+    const parent = $from.parent;
+    const cursorOffset = $from.parentOffset;
+    const linkedTextNodes: { start: number; end: number; mark: Mark }[] = [];
+
+    parent.forEach((node, offset) => {
+      const mark = linkType.isInSet(node.marks);
+      if (node.isText && mark && mark.attrs['href'] === href) {
+        linkedTextNodes.push({
+          start: offset,
+          end: offset + node.nodeSize,
+          mark
+        });
+      }
+    });
+
+    const activeNodeIndex = linkedTextNodes.findIndex((node) => cursorOffset >= node.start && cursorOffset <= node.end);
+    if (activeNodeIndex === -1) {
+      return null;
+    }
+
+    let startIndex = activeNodeIndex;
+    let endIndex = activeNodeIndex;
+
+    while (
+      startIndex > 0 &&
+      linkedTextNodes[startIndex - 1].end === linkedTextNodes[startIndex].start &&
+      linkedTextNodes[startIndex - 1].mark.eq(linkedTextNodes[startIndex].mark)
+    ) {
+      startIndex -= 1;
+    }
+
+    while (
+      endIndex < linkedTextNodes.length - 1 &&
+      linkedTextNodes[endIndex].end === linkedTextNodes[endIndex + 1].start &&
+      linkedTextNodes[endIndex].mark.eq(linkedTextNodes[endIndex + 1].mark)
+    ) {
+      endIndex += 1;
+    }
+
+    const from = $from.start() + linkedTextNodes[startIndex].start;
+    const to = $from.start() + linkedTextNodes[endIndex].end;
+
+    return {
+      from,
+      to,
+      text: state.doc.textBetween(from, to, ' ').trim(),
+      url: href ?? ''
+    };
+  }
+
+  private insertLink(result: LinkDialogResult, context?: LinkEditContext) {
+    if (!this.editor || !context) {
+      return;
+    }
+
+    this.editor.chain().focus().insertContentAt(
+      {
+        from: context.from,
+        to: context.to
+      },
+      {
+        type: 'text',
+        text: result.text,
+        marks: [
+          {
+            type: 'link',
+            attrs: {
+              href: result.url,
+              target: '_blank',
+              rel: 'noopener noreferrer'
+            }
+          }
+        ]
+      }
+    ).run();
+  }
+
+  private async optimizeImage(file: File): Promise<File> {
+    const image = await this.loadImage(file);
+    const { width, height } = this.getScaledDimensions(image.naturalWidth, image.naturalHeight);
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+
+    const context = canvas.getContext('2d');
+    if (!context) {
+      throw new Error('Canvas 2D context is unavailable.');
+    }
+
+    context.drawImage(image, 0, 0, width, height);
+    const blob = await this.canvasToBlob(canvas, TiptapEditorComponent.outputMimeType, TiptapEditorComponent.outputQuality);
+    const originalBaseName = file.name.replace(/\.[^.]+$/, '') || 'image';
+    return new File([blob], `${originalBaseName}.webp`, {
+      type: TiptapEditorComponent.outputMimeType,
+      lastModified: Date.now()
+    });
+  }
+
+  private loadImage(file: File): Promise<HTMLImageElement> {
+    return new Promise((resolve, reject) => {
+      const objectUrl = URL.createObjectURL(file);
+      const image = new window.Image();
+      image.onload = () => {
+        URL.revokeObjectURL(objectUrl);
+        resolve(image);
+      };
+      image.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error('Unable to decode pasted image.'));
+      };
+      image.src = objectUrl;
+    });
+  }
+
+  private getScaledDimensions(width: number, height: number) {
+    const scale = Math.min(
+      1,
+      TiptapEditorComponent.maxImageDimension / Math.max(width, height)
+    );
+
+    return {
+      width: Math.max(1, Math.round(width * scale)),
+      height: Math.max(1, Math.round(height * scale))
+    };
+  }
+
+  private canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob> {
+    return new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (blob) {
+          resolve(blob);
+          return;
+        }
+
+        reject(new Error('Canvas export failed.'));
+      }, type, quality);
+    });
+  }
+
+  private isSameContent(left: JSONContent, right: JSONContent) {
+    return JSON.stringify(left) === JSON.stringify(right);
+  }
+}

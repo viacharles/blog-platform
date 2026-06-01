@@ -1,0 +1,71 @@
+<main class="page">
+  <header class="topbar">
+    <div class="brand">
+      <h1>{{ articleId() ? 'Edit article' : 'Create article' }}</h1>
+    </div>
+    <div class="actions">
+      <a class="button secondary" routerLink="/articles">返回文章列表</a>
+      <button type="button" class="secondary" (click)="logout()">Logout</button>
+      <button type="button" class="secondary" [disabled]="isSaving()" (click)="saveDraft()">Save draft</button>
+      @if (status() === 'Published') {
+        <button type="button" class="secondary" [disabled]="isSaving()" (click)="unpublish()">Unpublish</button>
+      } @else {
+        <button type="button" [disabled]="isSaving()" (click)="publish()">Publish</button>
+      }
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="message error">{{ error() }}</p>
+  }
+
+  @if (notice()) {
+    <p class="message success">{{ notice() }}</p>
+  }
+
+  <section class="editor-grid">
+    <form class="panel meta" [formGroup]="form">
+      <label class="field">
+        <span>Title</span>
+        <input type="text" formControlName="title" placeholder="A concise working title" />
+      </label>
+
+      <label class="field">
+        <span>Slug</span>
+        <input type="text" formControlName="slug" placeholder="my-article-slug" />
+      </label>
+
+      <label class="field">
+        <span>Excerpt</span>
+        <textarea formControlName="excerpt" placeholder="Short summary for listings and SEO"></textarea>
+      </label>
+
+      <label class="field">
+        <span>Cover image URL</span>
+        <input type="url" formControlName="coverImageUrl" placeholder="https://..." />
+      </label>
+
+      <label class="field">
+        <span>Tags</span>
+        <input type="text" formControlName="tags" placeholder="angular, cms, writing" />
+      </label>
+
+      <div class="status-line">
+        <span>Status</span>
+        <strong>{{ status() }}</strong>
+      </div>
+    </form>
+
+    <section class="panel writer">
+      @if (isLoading()) {
+        <p>Loading article...</p>
+      } @else {
+        <app-tiptap-editor
+          [content]="content()"
+          (contentChange)="onContentChange($event)"
+          (uploadError)="onUploadError($event)"
+        />
+      }
+    </section>
+  </section>
+</main>

@@ -1,0 +1,50 @@
+<main class="page">
+  <header class="topbar">
+    <div class="brand">
+      <h1>Articles</h1>
+    </div>
+    <div class="actions">
+      <a class="button" routerLink="/articles/new">New article</a>
+      <button type="button" class="secondary" (click)="logout()">Logout</button>
+    </div>
+  </header>
+
+  <section class="panel">
+    @if (isLoading()) {
+      <p class="empty">Loading articles...</p>
+    } @else if (error()) {
+      <p class="empty error">{{ error() }}</p>
+    } @else if (articles().length === 0) {
+      <p class="empty">No articles yet.</p>
+    } @else {
+      <div class="table">
+        <div class="row header">
+          <span>Title</span>
+          <span>Status</span>
+          <span>Updated</span>
+          <span></span>
+        </div>
+        @for (article of articles(); track article.id) {
+          <article class="row">
+            <div>
+              <a class="title" [routerLink]="['/articles', article.id, 'edit']">{{
+                article.title
+              }}</a>
+              <p>{{ article.excerpt || article.slug }}</p>
+            </div>
+            <span class="status" [class.published]="article.status === 'Published'">{{
+              article.status
+            }}</span>
+            <span>{{ article.updatedAt | date: 'medium' }}</span>
+            <div class="row-actions">
+              <a class="button secondary" [routerLink]="['/articles', article.id, 'edit']">Edit</a>
+              <button type="button" class="secondary" (click)="deleteArticle(article)">
+                Delete
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
+</main>

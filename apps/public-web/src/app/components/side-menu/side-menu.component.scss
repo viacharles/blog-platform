@@ -1,0 +1,84 @@
+:host {
+  display: block;
+
+  .author-card {
+    display: grid;
+    gap: 0.4rem;
+    justify-items: center;
+    padding: 2rem 1.3rem 0.8rem;
+    text-align: center;
+
+    .author-photo {
+      width: 86px;
+      height: 86px;
+      padding: 0.2rem;
+      background: #efe7dc;
+    }
+
+    .author-name {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .author-note {
+      margin: 0.5rem 0 0;
+      color: var(--muted, #716d66);
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+  }
+
+  .article-menu {
+    display: grid;
+    margin-top: 1rem;
+
+    .menu-group {
+      overflow: hidden;
+
+      .menu-group-toggle {
+        cursor: pointer;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.5rem 0 0.5rem 1.1rem;
+        border: 0;
+        background: transparent;
+
+        span {
+              cursor: pointer;
+    font-size: 1rem;
+    font-weight: 600;
+   color: var(--muted, #5F6368);
+    list-style: none;
+        }
+      }
+
+      .menu-list {
+        margin: 0;
+        padding: 0 1.1rem 1rem;
+        list-style: none;
+
+        li {
+          & + li {
+            margin-top: 0.4rem;
+          }
+
+          .menu-link {
+            display: block;
+            color: #3d5562;
+            text-decoration: none;
+            line-height: 1.5;
+            padding-left: 0.5rem;
+
+            &.active {
+              color: var(--accent, #1493d1);
+            }
+          }
+        }
+      }
+    }
+  }
+}

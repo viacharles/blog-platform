@@ -1,0 +1,98 @@
+:host {
+  display: block;
+  flex: 1;
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  border: 1px solid #d6d0c5;
+  border-radius: 8px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.toolbar {
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  border-bottom: 1px solid #ebe6dc;
+  background: #faf9f5;
+}
+
+.toolbar button {
+  min-width: 40px;
+  min-height: 34px;
+  padding: 0 10px;
+}
+
+.toolbar button.active {
+  background: #e6efe6;
+  border-color: #a9bba9;
+}
+
+.surface {
+  flex: 1;
+  min-height: 460px;
+}
+
+:host ::ng-deep .editor-surface {
+  min-height: 100%;
+  padding: 28px;
+  outline: none;
+  line-height: 1.78;
+  font-size: 18px;
+}
+
+:host ::ng-deep .editor-surface h2 {
+  margin: 28px 0 10px;
+  font-size: 26px;
+}
+
+:host ::ng-deep .editor-surface p {
+  margin: 0 0 16px;
+}
+
+:host ::ng-deep .editor-surface a {
+  color: #0969da;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+:host ::ng-deep .editor-surface code {
+  padding: 0.12rem 0.34rem;
+  border-radius: 5px;
+  background: #f1ede3;
+  color: #7a3414;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 0.92em;
+}
+
+:host ::ng-deep .editor-surface pre {
+  margin: 18px 0;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: #171c22;
+  color: #edf7ff;
+  padding: 16px 18px;
+}
+
+:host ::ng-deep .editor-surface pre code {
+  display: block;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 0.9rem;
+  line-height: 1.7;
+  white-space: pre;
+}
+
+:host ::ng-deep .editor-surface img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 22px 0;
+  border-radius: 8px;
+}

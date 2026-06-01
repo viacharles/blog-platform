@@ -1,0 +1,22 @@
+services:
+  blog-db:
+    image: postgres:18
+    container_name: blog-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${BLOG_DB_NAME:-blog_cms}
+      POSTGRES_USER: ${BLOG_DB_USER:-viacharles}
+      POSTGRES_PASSWORD: ${BLOG_DB_PASSWORD:?Set BLOG_DB_PASSWORD in .env}
+    ports:
+      - "${BLOG_DB_PORT:-5433}:5432"
+    volumes:
+      - blog-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${BLOG_DB_USER:-viacharles} -d ${BLOG_DB_NAME:-blog_cms}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  blog-db-data:
+

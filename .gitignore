@@ -30,6 +30,7 @@ yarn-error.log
 .history/*
 
 # Miscellaneous
+.env
 /.angular/cache
 .sass-cache/
 /connect.lock
@@ -38,6 +39,10 @@ yarn-error.log
 testem.log
 /typings
 __screenshots__/
+bin/
+obj/
+apps/api-server/wwwroot/uploads/*
+!apps/api-server/wwwroot/uploads/.gitkeep
 
 # System files
 .DS_Store

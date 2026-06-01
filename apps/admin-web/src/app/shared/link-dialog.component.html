@@ -1,0 +1,24 @@
+<blog-fullscreen-dialog-layout>
+  <div dialog-title>
+    <p class="dialog-eyebrow">Editor</p>
+    <h2>Insert link</h2>
+  </div>
+
+  <form class="link-form" [formGroup]="form" (ngSubmit)="submit()">
+    <label class="field">
+      <span>URL</span>
+      <input type="text" formControlName="url" placeholder="https://example.com" autocomplete="off" />
+    </label>
+
+    <label class="field">
+      <span>Display text</span>
+      <input type="text" formControlName="text" placeholder="Text shown in the article" autocomplete="off" />
+    </label>
+
+    <div class="actions">
+      <button type="button" class="secondary" (click)="cancel()">Cancel</button>
+      <button type="submit">Insert link</button>
+    </div>
+  </form>
+</blog-fullscreen-dialog-layout>
+

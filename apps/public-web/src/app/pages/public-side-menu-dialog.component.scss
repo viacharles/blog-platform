@@ -1,0 +1,20 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.dialog-eyebrow {
+  margin: 0 0 0.2rem;
+  color: var(--accent, #1493d1);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+h2 {
+  margin: 0;
+  color: var(--ink, #22201b);
+  font-size: 1.35rem;
+}
+

@@ -1,0 +1,11 @@
+<section class="dialog-shell">
+  <header class="dialog-header">
+    <ng-content select="[dialog-title]" />
+    <button type="button" class="close-button" aria-label="Close dialog" (click)="close()">×</button>
+  </header>
+
+  <div class="dialog-content">
+    <ng-content />
+  </div>
+</section>
+

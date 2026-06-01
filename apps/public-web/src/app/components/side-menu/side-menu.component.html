@@ -1,0 +1,34 @@
+<section class="author-card">
+  <img class="author-photo" src="/avata.png" alt="Author photo placeholder" />
+  <div>
+    <p class="author-name">charles</p>
+  </div>
+</section>
+
+<nav class="article-menu" aria-label="Article navigation">
+  @for (group of groups(); track group.label) {
+    <section class="menu-group">
+      <button type="button" class="menu-group-toggle" (click)="groupToggled.emit(group.label)">
+        <span>{{ group.label }} ({{ group.articles.length }})</span>
+      </button>
+
+      @if (isExpanded(group.label)) {
+        <ul class="menu-list">
+          @for (article of group.articles; track article.id) {
+            <li>
+              <a
+                [routerLink]="['/', article.slug]"
+                class="menu-link"
+                [ngClass]="{ active: currentSlug() === article.slug }"
+                (click)="linkClicked.emit()"
+              >
+                {{ article.title }}
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</nav>
+

@@ -1,0 +1,41 @@
+:host {
+  display: block;
+  height: 100%;
+
+  .dialog-shell {
+    height: 100%;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    max-height: calc(100vh - 1.5rem);
+    border: 1px solid var(--line, #ddd6c8);
+    border-radius: 18px;
+    background: var(--surface, #fffdf8);
+    box-shadow: 0 24px 80px rgba(24, 22, 18, 0.2);
+    overflow: hidden;
+
+    .dialog-header {
+      min-height: 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.5rem;
+      background: rgba(255, 252, 245, 0.96);
+
+      .close-button {
+        height: 1.5rem;
+        border: none;
+        background: #fff;
+        color: var(--ink, #22201b);
+        font-size: 1.5rem;
+      }
+    }
+
+    .dialog-content {
+      min-height: 0;
+      overflow: auto;
+      padding: 1rem;
+    }
+  }
+}
+

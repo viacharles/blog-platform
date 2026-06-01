@@ -1,0 +1,13 @@
+<div class="editor">
+  <div class="toolbar" aria-label="Editor toolbar">
+    <button type="button" class="secondary" [class.active]="editor?.isActive('paragraph')" (click)="setParagraph()">P</button>
+    <button type="button" class="secondary" [class.active]="editor?.isActive('heading', { level: 2 })" (click)="toggleHeading()">H2</button>
+    <button type="button" class="secondary" [class.active]="editor?.isActive('bold')" (click)="toggleBold()">B</button>
+    <button type="button" class="secondary" [class.active]="editor?.isActive('italic')" (click)="toggleItalic()">I</button>
+    <button type="button" class="secondary" [class.active]="editor?.isActive('bulletList')" (click)="toggleBulletList()">List</button>
+    <button type="button" class="secondary" [class.active]="editor?.isActive('codeBlock')" (click)="toggleCodeBlock()">Code</button>
+    <button type="button" class="secondary" [class.active]="editor?.isActive('link')" (click)="openLinkDialog()">Link</button>
+  </div>
+
+  <div #editorHost class="surface"></div>
+</div>

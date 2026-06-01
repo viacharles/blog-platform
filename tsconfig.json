@@ -13,7 +13,12 @@
     "experimentalDecorators": true,
     "importHelpers": true,
     "target": "ES2022",
-    "module": "preserve"
+    "module": "preserve",
+    "paths": {
+      "@blog/ui": [
+        "./libs/blog-ui/src/public-api.ts"
+      ]
+    }
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,
@@ -21,5 +26,19 @@
     "strictInputAccessModifiers": true,
     "strictTemplates": true
   },
-  "files": []
+  "files": [],
+  "references": [
+    {
+      "path": "./apps/public-web/tsconfig.app.json"
+    },
+    {
+      "path": "./apps/public-web/tsconfig.spec.json"
+    },
+    {
+      "path": "./apps/admin-web/tsconfig.app.json"
+    },
+    {
+      "path": "./apps/admin-web/tsconfig.spec.json"
+    }
+  ]
 }

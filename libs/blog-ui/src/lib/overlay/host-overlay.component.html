@@ -1,0 +1,9 @@
+@for (entry of overlay.entries(); track entry.id) {
+  <section class="overlay-backdrop" [attr.aria-label]="entry.config.ariaLabel" role="dialog" aria-modal="true">
+    <div class="backdrop-hitbox" (click)="entry.config.closeOnBackdrop && entry.ref.close()"></div>
+    <div class="overlay-panel" [ngClass]="entry.config.panelClass">
+      <ng-container *ngComponentOutlet="entry.component; injector: entry.injector" />
+    </div>
+  </section>
+}
+
