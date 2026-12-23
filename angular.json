@@ -29,9 +29,7 @@
                 "input": "apps/public-web/public"
               }
             ],
-            "styles": [
-              "apps/public-web/src/styles.scss"
-            ],
+            "styles": ["apps/public-web/src/styles.scss"],
             "server": "apps/public-web/src/main.server.ts",
             "outputMode": "static",
             "security": {
@@ -105,12 +103,16 @@
                 "input": "apps/admin-web/public"
               }
             ],
-            "styles": [
-              "apps/admin-web/src/styles.scss"
-            ]
+            "styles": ["apps/admin-web/src/styles.scss"]
           },
           "configurations": {
             "production": {
+              "fileReplacements": [
+                {
+                  "replace": "apps/admin-web/src/environments/environment.ts",
+                  "with": "apps/admin-web/src/environments/environment.production.ts"
+                }
+              ],
               "budgets": [
                 {
                   "type": "initial",
