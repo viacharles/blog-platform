@@ -1,0 +1,30 @@
+name: Validate api-worker
+
+on:
+  pull_request:
+    paths:
+      - 'apps/api-worker/**'
+      - '.github/workflows/validate-api-worker.yml'
+
+jobs:
+  type-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api-worker
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/api-worker/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check api-worker
+        run: npx tsc --noEmit -p tsconfig.json

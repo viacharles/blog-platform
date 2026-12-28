@@ -1,0 +1,45 @@
+name: Deploy public-web
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/public-web/**'
+      - 'angular.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'libs/**'
+      - '.github/workflows/deploy-public.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: public-web-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build public-web
+        run: npm run build:public
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist/public-web/browser --project-name=blog-platform

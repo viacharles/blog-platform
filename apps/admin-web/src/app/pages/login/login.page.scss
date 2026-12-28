@@ -20,3 +20,13 @@
 button {
   width: 100%;
 }
+
+.forgot-password-link {
+  color: #536b58;
+  text-align: center;
+  text-decoration: none;
+}
+
+.forgot-password-link:hover {
+  text-decoration: underline;
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "blog-api-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-24",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "blog-db",
+      "database_id": "b6fa0004-d384-4a45-adb1-515d2fd9d82d",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "r2_buckets": [
+    {
+      "binding": "IMAGES",
+      "bucket_name": "blog-images",
+    },
+  ],
+  "vars": {
+    "ADMIN_WEB_ORIGIN": "https://blog-admin-web-c0h.pages.dev",
+    "PUBLIC_WEB_ORIGIN": "https://blog.viacharles.net",
+    "PASSWORD_RESET_TOKEN_LIFETIME_MINUTES": "30",
+  },
+}

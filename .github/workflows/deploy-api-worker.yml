@@ -1,0 +1,46 @@
+name: Deploy api-worker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/api-worker/**'
+      - '.github/workflows/deploy-api-worker.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: api-worker-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/api-worker
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/api-worker/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check api-worker
+        run: npx tsc --noEmit -p tsconfig.json
+
+      - name: Deploy to Cloudflare Workers
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: apps/api-worker
+          command: deploy
