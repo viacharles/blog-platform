@@ -19,7 +19,7 @@
     },
   ],
   "vars": {
-    "ADMIN_WEB_ORIGIN": "https://blog-admin-web-c0h.pages.dev",
+    "ADMIN_WEB_ORIGIN": "https://admin.blog.viacharles.net",
     "PUBLIC_WEB_ORIGIN": "https://blog.viacharles.net",
     "PASSWORD_RESET_TOKEN_LIFETIME_MINUTES": "30",
   },
