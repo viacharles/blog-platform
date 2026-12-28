@@ -5,6 +5,7 @@ import { provideClientHydration, withEventReplay } from '@angular/platform-brows
 
 import { routes } from './app.routes';
 import { API_BASE_URL } from './core/api';
+import { environment } from '../environments/environment';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -14,7 +15,7 @@ export const appConfig: ApplicationConfig = {
     provideClientHydration(withEventReplay()),
     {
       provide: API_BASE_URL,
-      useValue: 'http://localhost:5144/api/public'
+      useValue: environment.apiBaseUrl
     }
   ]
 };
