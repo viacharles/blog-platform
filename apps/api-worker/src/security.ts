@@ -1,4 +1,5 @@
 const encoder = new TextEncoder();
+const PASSWORD_HASH_ITERATIONS = 100_000;
 
 function toBase64Url(value: ArrayBuffer | Uint8Array): string {
   const bytes = value instanceof Uint8Array ? value : new Uint8Array(value);
@@ -28,11 +29,11 @@ export async function hashPassword(password: string): Promise<string> {
   crypto.getRandomValues(salt);
   const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', salt: salt as unknown as BufferSource, iterations: 120_000, hash: 'SHA-256' },
+    { name: 'PBKDF2', salt: salt as unknown as BufferSource, iterations: PASSWORD_HASH_ITERATIONS, hash: 'SHA-256' },
     key,
     256
   );
-  return `pbkdf2$120000$${toBase64Url(salt)}$${toBase64Url(bits)}`;
+  return `pbkdf2$${PASSWORD_HASH_ITERATIONS}$${toBase64Url(salt)}$${toBase64Url(bits)}`;
 }
 
 export async function verifyPassword(password: string, encoded: string): Promise<boolean> {
