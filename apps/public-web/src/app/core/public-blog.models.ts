@@ -2,6 +2,7 @@ import { JSONContent } from '@tiptap/core';
 
 export interface PublicArticleSummary {
   id: string;
+  locale?: string;
   slug: string;
   title: string;
   excerpt: string;

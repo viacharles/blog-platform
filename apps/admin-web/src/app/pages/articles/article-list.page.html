@@ -4,7 +4,7 @@
       <h1>Articles</h1>
     </div>
     <div class="actions">
-      <a class="button" routerLink="/articles/new">New article</a>
+      <a class="button" [routerLink]="['/', locale(), 'articles', 'new']">New article</a>
       <button type="button" class="secondary" (click)="logout()">Logout</button>
     </div>
   </header>
@@ -27,7 +27,7 @@
         @for (article of articles(); track article.id) {
           <article class="row">
             <div>
-              <a class="title" [routerLink]="['/articles', article.id, 'edit']">{{
+                <a class="title" [routerLink]="['/', locale(), 'articles', article.id, 'edit']">{{
                 article.title
               }}</a>
               <p>{{ article.excerpt || article.slug }}</p>
@@ -37,7 +37,7 @@
             }}</span>
             <span>{{ article.updatedAt | date: 'medium' }}</span>
             <div class="row-actions">
-              <a class="button secondary" [routerLink]="['/articles', article.id, 'edit']">Edit</a>
+              <a class="button secondary" [routerLink]="['/', locale(), 'articles', article.id, 'edit']">Edit</a>
               <button type="button" class="secondary" (click)="deleteArticle(article)">
                 Delete
               </button>

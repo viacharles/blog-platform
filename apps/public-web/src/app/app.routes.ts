@@ -10,5 +10,9 @@ export const routes: Routes = [
   {
     path: ':slug',
     component: PublicBlogPage
+  },
+  {
+    path: ':locale/:slug',
+    component: PublicBlogPage
   }
 ];

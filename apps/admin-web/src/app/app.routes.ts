@@ -27,19 +27,15 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        redirectTo: 'articles'
+        redirectTo: 'zh-Hant/articles'
       },
       {
-        path: 'articles',
-        component: ArticleListPage
-      },
-      {
-        path: 'articles/new',
-        component: ArticleEditorPage
-      },
-      {
-        path: 'articles/:id/edit',
-        component: ArticleEditorPage
+        path: ':locale',
+        children: [
+          { path: 'articles', component: ArticleListPage },
+          { path: 'articles/new', component: ArticleEditorPage },
+          { path: 'articles/:id/edit', component: ArticleEditorPage }
+        ]
       }
     ]
   },

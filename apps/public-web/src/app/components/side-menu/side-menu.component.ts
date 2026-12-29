@@ -14,6 +14,7 @@ export class SideMenuComponent {
   readonly groups = input.required<ArticleGroup[]>();
   readonly expandedGroups = input<Record<string, boolean>>({});
   readonly currentSlug = input<string | null>(null);
+  readonly locale = input('zh-Hant');
 
   readonly groupToggled = output<string>();
   readonly linkClicked = output<void>();

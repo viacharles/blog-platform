@@ -5,7 +5,7 @@ import { JSONContent } from '@tiptap/core';
 
 import { ArticleService } from '../../core/article.service';
 import { AuthService } from '../../core/auth.service';
-import { Article, ArticleStatus, ArticleUpsertRequest } from '../../core/models';
+import { Article, ArticleStatus, ArticleTranslationInput, ArticleUpsertRequest } from '../../core/models';
 import { TiptapEditorComponent } from '../../shared/tiptap-editor.component';
 import { ArticlePreviewComponent } from '../../shared/article-preview.component';
 
@@ -39,6 +39,9 @@ export class ArticleEditorPage implements OnInit {
   readonly isLoading = signal(false);
   readonly isSaving = signal(false);
   readonly isPreviewOpen = signal(false);
+  readonly locales = ['zh-Hant', 'en'];
+  readonly activeLocale = signal('zh-Hant');
+  private readonly translationDrafts = signal<Record<string, ArticleTranslationInput>>({});
   private readonly newArticleSlugSuffix = Date.now().toString();
 
   readonly form = this.fb.nonNullable.group({
@@ -58,6 +61,7 @@ export class ArticleEditorPage implements OnInit {
 
   ngOnInit() {
     const id = this.route.snapshot.paramMap.get('id');
+    this.activeLocale.set(this.route.snapshot.paramMap.get('locale') || 'zh-Hant');
     this.articleId.set(id);
 
     if (id) {
@@ -117,6 +121,22 @@ export class ArticleEditorPage implements OnInit {
     this.isPreviewOpen.update((isOpen) => !isOpen);
   }
 
+  localeLabel(locale: string) {
+    return locale === 'zh-Hant' ? '繁體中文' : 'English';
+  }
+
+  switchLocale(locale: string) {
+    if (locale === this.activeLocale()) return;
+    this.persistActiveDraft();
+    this.activeLocale.set(locale);
+    const draft = this.translationDrafts()[locale];
+    this.applyDraft(draft);
+    const segments = this.articleId()
+      ? ['/', locale, 'articles', this.articleId()!, 'edit']
+      : ['/', locale, 'articles', 'new'];
+    void this.router.navigate(segments, { replaceUrl: true });
+  }
+
   onUploadError(message: string) {
     this.error.set(message);
   }
@@ -140,9 +160,10 @@ export class ArticleEditorPage implements OnInit {
   }
 
   private save(status: ArticleStatus) {
-    if (this.form.invalid || this.isSaving()) {
+    this.persistActiveDraft();
+    if ((this.activeLocale() === 'zh-Hant' && this.form.invalid) || !this.translationDrafts()['zh-Hant']?.title || !this.translationDrafts()['zh-Hant']?.slug || this.isSaving()) {
       this.form.markAllAsTouched();
-      this.error.set('請確認標題與 slug。Slug 只能使用小寫英數與連字號。');
+      this.error.set('請先完成繁體中文標題與 slug。Slug 只能使用小寫英數與連字號。');
       return;
     }
 
@@ -158,7 +179,7 @@ export class ArticleEditorPage implements OnInit {
       next: (article) => {
         this.applyArticle(article, status === 'Published' ? 'Article published.' : 'Draft saved.');
         if (!id) {
-          void this.router.navigate(['/articles', article.id, 'edit'], { replaceUrl: true });
+          void this.router.navigate(['/', this.activeLocale(), 'articles', article.id, 'edit'], { replaceUrl: true });
         }
       },
       error: () => {
@@ -170,32 +191,63 @@ export class ArticleEditorPage implements OnInit {
   }
 
   private buildRequest(status: ArticleStatus): ArticleUpsertRequest {
+    this.persistActiveDraft();
     const value = this.form.getRawValue();
+    const drafts = Object.values(this.translationDrafts()).filter((draft) => draft.title.trim() && draft.slug.trim());
+    const defaultDraft = this.translationDrafts()['zh-Hant'];
+    if (!defaultDraft) throw new Error('繁體中文內容為必填。');
     return {
-      title: value.title.trim(),
-      slug: value.slug.trim(),
-      excerpt: value.excerpt.trim(),
+      title: defaultDraft.title,
+      slug: defaultDraft.slug,
+      excerpt: defaultDraft.excerpt,
       coverImageUrl: value.coverImageUrl.trim() || null,
-      tags: value.tags
-        .split(',')
-        .map((tag) => tag.trim())
-        .filter(Boolean),
-      contentJson: this.content(),
+      tags: defaultDraft.tags,
+      contentJson: defaultDraft.contentJson,
       status,
+      translations: drafts,
     };
   }
 
   private applyArticle(article: Article, notice = '') {
     this.articleId.set(article.id);
     this.status.set(article.status);
-    this.content.set(article.contentJson ?? blankContent);
-    this.form.setValue({
-      title: article.title,
-      slug: article.slug,
-      excerpt: article.excerpt,
-      coverImageUrl: article.coverImageUrl ?? '',
-      tags: article.tags.join(', '),
-    });
+    const translations = article.translations?.length
+      ? article.translations
+      : [{ locale: 'zh-Hant', slug: article.slug, title: article.title, excerpt: article.excerpt, tags: article.tags, contentJson: article.contentJson, updatedAt: article.updatedAt }];
+    this.translationDrafts.set(Object.fromEntries(translations.map((translation) => [translation.locale, {
+      locale: translation.locale,
+      title: translation.title,
+      slug: translation.slug,
+      excerpt: translation.excerpt,
+      tags: translation.tags,
+      contentJson: translation.contentJson ?? blankContent,
+    }])));
+    const locale = this.route.snapshot.paramMap.get('locale') || 'zh-Hant';
+    this.activeLocale.set(locale);
+    this.form.patchValue({ coverImageUrl: article.coverImageUrl ?? '' });
+    this.applyDraft(this.translationDrafts()[locale] ?? this.translationDrafts()['zh-Hant']);
     this.notice.set(notice);
+  }
+
+  private persistActiveDraft() {
+    const value = this.form.getRawValue();
+    const locale = this.activeLocale();
+    this.translationDrafts.update((drafts) => ({
+      ...drafts,
+      [locale]: {
+        locale,
+        title: value.title.trim(),
+        slug: this.form.controls.slug.value.trim(),
+        excerpt: value.excerpt.trim(),
+        tags: value.tags.split(',').map((tag) => tag.trim()).filter(Boolean),
+        contentJson: this.content(),
+      },
+    }));
+  }
+
+  private applyDraft(draft?: ArticleTranslationInput) {
+    const value = draft ?? { locale: this.activeLocale(), title: '', slug: '', excerpt: '', tags: [], contentJson: blankContent };
+    this.content.set(value.contentJson ?? blankContent);
+    this.form.patchValue({ title: value.title, excerpt: value.excerpt, tags: value.tags.join(', ') });
   }
 }

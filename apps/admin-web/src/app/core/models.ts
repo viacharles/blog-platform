@@ -22,6 +22,17 @@ export interface ArticleSummary {
 
 export interface Article extends ArticleSummary {
   contentJson: JSONContent;
+  translations?: ArticleTranslation[];
+}
+
+export interface ArticleTranslation {
+  locale: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  tags: string[];
+  contentJson?: JSONContent;
+  updatedAt: string;
 }
 
 export interface ArticleUpsertRequest {
@@ -32,6 +43,16 @@ export interface ArticleUpsertRequest {
   tags: string[];
   contentJson: JSONContent;
   status: ArticleStatus;
+  translations?: ArticleTranslationInput[];
+}
+
+export interface ArticleTranslationInput {
+  locale: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  tags: string[];
+  contentJson: JSONContent;
 }
 
 export interface UploadResponse {

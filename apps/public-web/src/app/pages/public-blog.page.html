@@ -45,6 +45,7 @@
         [groups]="groups()"
         [expandedGroups]="expandedGroups()"
         [currentSlug]="currentArticle()?.slug ?? null"
+        [locale]="locale()"
         (groupToggled)="toggleGroup($event)"
       />
     </aside>

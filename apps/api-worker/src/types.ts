@@ -26,6 +26,19 @@ export interface ArticleRow {
   published_at: string | null;
 }
 
+export interface ArticleTranslationRow {
+  id: string;
+  article_id: string;
+  locale: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  tags_json: string;
+  content_json: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface UserRow {
   id: string;
   email: string;

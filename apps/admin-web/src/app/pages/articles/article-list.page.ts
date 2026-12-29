@@ -1,4 +1,5 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
@@ -15,12 +16,15 @@ import { ArticleSummary } from '../../core/models';
 export class ArticleListPage implements OnInit {
   private readonly articlesApi = inject(ArticleService);
   private readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
 
   readonly articles = signal<ArticleSummary[]>([]);
   readonly error = signal('');
   readonly isLoading = signal(true);
+  readonly locale = signal('zh-Hant');
 
   ngOnInit() {
+    this.locale.set(this.route.snapshot.paramMap.get('locale') || 'zh-Hant');
     this.load();
   }
 

@@ -4,7 +4,7 @@ import { getCookie } from 'hono/cookie';
 import type { Env } from './types';
 import { authenticate, clearSession, consumePasswordResetToken, createPasswordResetToken, getSessionUser, requireAuth, seedAdminIfConfigured, writeSessionCookie } from './auth';
 import { hashPassword, isValidEmail } from './security';
-import { createArticle, deleteArticle, getArticle, getPublishedBySlug, listArticles, setPublished, updateArticle } from './articles';
+import { createArticle, deleteArticle, getArticle, getPublishedBySlug, listAdminArticles, listArticles, setPublished, updateArticle } from './articles';
 import { sendPasswordResetEmail } from './email';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: { id: string; email: string } } }>();
@@ -79,7 +79,7 @@ api.post('/auth/reset-password', async (c) => {
 
 api.use('/articles', requireAuth);
 api.use('/articles/*', requireAuth);
-api.get('/articles', async (c) => c.json(await listArticles(c.env, false)));
+api.get('/articles', async (c) => c.json(await listAdminArticles(c.env)));
 api.get('/articles/:id', async (c) => {
   const article = await getArticle(c.env, c.req.param('id'));
   return article ? c.json(article) : c.json({ error: 'Article not found.' }, 404);
@@ -113,9 +113,9 @@ api.delete('/articles/:id', async (c) => {
   return await deleteArticle(c.env, c.req.param('id')) ? c.body(null, 204) : c.json({ error: 'Article not found.' }, 404);
 });
 
-api.get('/public/articles', async (c) => c.json(await listArticles(c.env, true)));
+api.get('/public/articles', async (c) => c.json(await listArticles(c.env, true, c.req.query('locale') || 'zh-Hant')));
 api.get('/public/articles/:slug', async (c) => {
-  const article = await getPublishedBySlug(c.env, c.req.param('slug'));
+  const article = await getPublishedBySlug(c.env, c.req.param('slug'), c.req.query('locale') || 'zh-Hant');
   return article ? c.json(article) : c.json({ error: 'Article not found.' }, 404);
 });
 

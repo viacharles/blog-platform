@@ -40,6 +40,30 @@
   align-self: start;
 }
 
+.locale-tabs {
+  display: flex;
+  gap: 0.35rem;
+  border-bottom: 1px solid #ddd;
+  margin-bottom: 0.25rem;
+}
+
+.locale-tabs button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  padding: 0.55rem 0.75rem;
+  color: #687267;
+  cursor: pointer;
+}
+
+.locale-tabs button.active {
+  border-bottom-color: #536b58;
+  color: #26382a;
+  font-weight: 700;
+}
+
+.locale-hint { margin: 0 0 0.5rem; color: #687267; font-size: 0.85rem; }
+
 .writer {
   display: flex;
 }

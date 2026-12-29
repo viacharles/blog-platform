@@ -42,6 +42,7 @@ export class PublicBlogPage implements OnInit {
   readonly isLoading = signal(true);
   readonly error = signal('');
   readonly isHeaderHidden = signal(false);
+  readonly locale = signal('zh-Hant');
 
   private lastScrollY = 0;
 
@@ -49,7 +50,9 @@ export class PublicBlogPage implements OnInit {
     this.lastScrollY = this.getScrollY();
 
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
-      this.load(params.get('slug'));
+      const locale = params.get('locale') || 'zh-Hant';
+      this.locale.set(locale);
+      this.load(params.get('slug'), locale);
     });
   }
 
@@ -69,6 +72,7 @@ export class PublicBlogPage implements OnInit {
       groups: this.groups(),
       expandedGroups: this.expandedGroups(),
       currentSlug: this.currentArticle()?.slug ?? null,
+      locale: this.locale(),
     };
 
     this.overlay.open(PublicSideMenuDialogComponent, {
@@ -109,12 +113,12 @@ export class PublicBlogPage implements OnInit {
     return Math.max(0, window.scrollY, document.documentElement.scrollTop, document.body.scrollTop);
   }
 
-  private load(requestedSlug: string | null) {
+  private load(requestedSlug: string | null, locale: string) {
     this.isLoading.set(true);
     this.error.set('');
 
-    this.blog.listPublished().subscribe({
-      next: (articles) => this.handleArticleList(articles, requestedSlug),
+    this.blog.listPublished(locale).subscribe({
+      next: (articles) => this.handleArticleList(articles, requestedSlug, locale),
       error: () => {
         this.error.set('文章列表載入失敗，請稍後再試。');
         this.isLoading.set(false);
@@ -122,7 +126,7 @@ export class PublicBlogPage implements OnInit {
     });
   }
 
-  private handleArticleList(articles: PublicArticleSummary[], requestedSlug: string | null) {
+  private handleArticleList(articles: PublicArticleSummary[], requestedSlug: string | null, locale: string) {
     if (articles.length === 0) {
       this.groups.set([]);
       this.currentArticle.set(null);
@@ -143,16 +147,16 @@ export class PublicBlogPage implements OnInit {
 
     if (!requestedSlug || requestedSlug !== targetSlug) {
       queueMicrotask(() => {
-        void this.router.navigate(['/', targetSlug], { replaceUrl: !requestedSlug });
+        void this.router.navigate(['/', locale, targetSlug], { replaceUrl: !requestedSlug });
       });
     }
 
     this.expandGroupForSlug(groups, targetSlug);
-    this.loadArticle(targetSlug);
+    this.loadArticle(targetSlug, locale);
   }
 
-  private loadArticle(slug: string) {
-    this.blog.getPublished(slug).subscribe({
+  private loadArticle(slug: string, locale: string) {
+    this.blog.getPublished(slug, locale).subscribe({
       next: (article) => {
         const rendered = renderArticleContent(article.contentJson);
         this.currentArticle.set(article);

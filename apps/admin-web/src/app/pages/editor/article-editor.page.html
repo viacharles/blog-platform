@@ -4,7 +4,7 @@
       <h1>{{ articleId() ? 'Edit article' : 'Create article' }}</h1>
     </div>
     <div class="actions">
-      <a class="button secondary" routerLink="/articles">返回文章列表</a>
+      <a class="button secondary" [routerLink]="['/', activeLocale(), 'articles']">返回文章列表</a>
       <button type="button" class="secondary" (click)="logout()">Logout</button>
       <button type="button" class="secondary" [disabled]="isSaving()" (click)="saveDraft()">
         Save draft
@@ -32,19 +32,29 @@
 
   <section class="editor-grid">
     <form class="panel meta" [formGroup]="form">
-      <label class="field">
-        <span>Title</span>
-        <input type="text" formControlName="title" placeholder="A concise working title" />
-      </label>
-
-      <label class="field">
-        <span>Slug</span>
+      <label class="field shared-slug">
+        <span>Slug（所有語系共用）</span>
         <input
           type="text"
           formControlName="slug"
           placeholder="my-article-slug"
           (input)="onSlugInput($event)"
         />
+      </label>
+
+      <div class="locale-tabs" role="tablist" aria-label="Article languages">
+        @for (locale of locales; track locale) {
+          <button type="button" [class.active]="activeLocale() === locale" (click)="switchLocale(locale)">
+            {{ localeLabel(locale) }}
+          </button>
+        }
+      </div>
+
+      <p class="locale-hint">目前編輯：{{ localeLabel(activeLocale()) }}。未填寫的語系不會送出。</p>
+
+      <label class="field">
+        <span>Title</span>
+        <input type="text" formControlName="title" placeholder="A concise working title" />
       </label>
 
       <label class="field">

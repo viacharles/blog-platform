@@ -17,7 +17,7 @@
           @for (article of group.articles; track article.id) {
             <li>
               <a
-                [routerLink]="['/', article.slug]"
+                [routerLink]="['/', locale(), article.slug]"
                 class="menu-link"
                 [ngClass]="{ active: currentSlug() === article.slug }"
                 (click)="linkClicked.emit()"

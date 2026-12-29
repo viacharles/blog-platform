@@ -9,11 +9,11 @@ export class PublicBlogService {
   private readonly http = inject(HttpClient);
   private readonly apiBaseUrl = inject(API_BASE_URL);
 
-  listPublished() {
-    return this.http.get<PublicArticleSummary[]>(`${this.apiBaseUrl}/articles`);
+  listPublished(locale = 'zh-Hant') {
+    return this.http.get<PublicArticleSummary[]>(`${this.apiBaseUrl}/articles`, { params: { locale } });
   }
 
-  getPublished(slug: string) {
-    return this.http.get<PublicArticle>(`${this.apiBaseUrl}/articles/${slug}`);
+  getPublished(slug: string, locale = 'zh-Hant') {
+    return this.http.get<PublicArticle>(`${this.apiBaseUrl}/articles/${slug}`, { params: { locale } });
   }
 }

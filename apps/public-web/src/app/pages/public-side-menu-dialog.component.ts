@@ -7,6 +7,7 @@ import { ArticleGroup } from '../core/public-blog.models';
 export interface PublicSideMenuDialogData {
   groups: ArticleGroup[];
   currentSlug: string | null;
+  locale: string;
   expandedGroups: Record<string, boolean>;
 }
 
@@ -22,6 +23,7 @@ export class PublicSideMenuDialogComponent {
 
   readonly groups = this.data.groups;
   readonly currentSlug = this.data.currentSlug;
+  readonly locale = this.data.locale;
   readonly expandedGroups = signal({ ...this.data.expandedGroups });
 
   toggleGroup(label: string) {
