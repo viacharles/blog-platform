@@ -9,25 +9,29 @@ import {
   OnDestroy,
   Output,
   SimpleChanges,
-  ViewChild
+  ViewChild,
+  signal,
 } from '@angular/core';
-import { OverlayService } from '@blog/ui';
+import { Collapsible, CollapsibleSummary, OverlayRef, OverlayService } from '@blog/ui';
 import { JSONContent, Editor } from '@tiptap/core';
 import { Mark } from '@tiptap/pm/model';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import Link from '@tiptap/extension-link';
+import { TableKit } from '@tiptap/extension-table';
 
 import { ImageUploadService } from '../core/image-upload.service';
 import { LinkDialogComponent, LinkDialogData, LinkDialogResult } from './link-dialog.component';
+import { TableActionsComponent, TableActionsData } from './table-actions.component';
+import { EditorIconComponent } from './editor-icon.component';
 
 const emptyDocument: JSONContent = {
   type: 'doc',
   content: [
     {
-      type: 'paragraph'
-    }
-  ]
+      type: 'paragraph',
+    },
+  ],
 };
 
 interface LinkEditContext {
@@ -39,8 +43,9 @@ interface LinkEditContext {
 
 @Component({
   selector: 'app-tiptap-editor',
+  imports: [EditorIconComponent],
   templateUrl: './tiptap-editor.component.html',
-  styleUrl: './tiptap-editor.component.scss'
+  styleUrl: './tiptap-editor.component.scss',
 })
 export class TiptapEditorComponent implements AfterViewInit, OnChanges, OnDestroy {
   private static readonly maxImageDimension = 500;
@@ -51,6 +56,7 @@ export class TiptapEditorComponent implements AfterViewInit, OnChanges, OnDestro
   private readonly overlay = inject(OverlayService);
   private isApplyingInput = false;
   private pendingLinkContext?: LinkEditContext;
+  private tableActionsOverlay?: OverlayRef;
 
   @Input() content: JSONContent = emptyDocument;
   @Output() contentChange = new EventEmitter<JSONContent>();
@@ -58,39 +64,60 @@ export class TiptapEditorComponent implements AfterViewInit, OnChanges, OnDestro
   @ViewChild('editorHost') private editorHost?: ElementRef<HTMLElement>;
 
   editor?: Editor;
+  readonly selectionVersion = signal(0);
 
   ngAfterViewInit() {
     this.editor = new Editor({
       element: this.editorHost?.nativeElement,
       extensions: [
         StarterKit.configure({
-          link: false
+          link: false,
         }),
         Link.configure({
           openOnClick: false,
           HTMLAttributes: {
             target: '_blank',
-            rel: 'noopener noreferrer'
-          }
+            rel: 'noopener noreferrer',
+          },
         }),
         Image.configure({
           allowBase64: false,
-          inline: false
-        })
+          inline: false,
+        }),
+        TableKit.configure({
+          table: {
+            resizable: true,
+          },
+        }),
+        CollapsibleSummary,
+        Collapsible,
       ],
       content: this.content,
       editorProps: {
         attributes: {
           class: 'editor-surface',
-          spellcheck: 'true'
+          spellcheck: 'true',
         },
-        handlePaste: (_view, event) => this.handlePaste(event)
+        handlePaste: (_view, event) => this.handlePaste(event),
+        handleClick: (_view, pos) => {
+          const domNode = this.editor?.view.domAtPos(pos).node;
+          const element = domNode instanceof Element ? domNode : domNode?.parentElement;
+          const cell = element?.closest('td, th');
+          if (cell instanceof HTMLElement) {
+            this.openTableActions(cell);
+          }
+          return false;
+        },
       },
       onUpdate: ({ editor }) => {
         if (!this.isApplyingInput) {
           this.contentChange.emit(editor.getJSON());
         }
-      }
+        this.selectionVersion.update((version) => version + 1);
+      },
+      onSelectionUpdate: () => {
+        this.selectionVersion.update((version) => version + 1);
+      },
     });
   }
 
@@ -134,6 +161,95 @@ export class TiptapEditorComponent implements AfterViewInit, OnChanges, OnDestro
     this.editor?.chain().focus().toggleCodeBlock().run();
   }
 
+  insertTable() {
+    this.editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
+  }
+
+  insertCollapsible() {
+    this.editor
+      ?.chain()
+      .focus()
+      .insertContent({
+        type: 'collapsible',
+        attrs: { open: false },
+        content: [
+          {
+            type: 'collapsibleSummary',
+            content: [{ type: 'text', text: '點擊展開' }],
+          },
+          {
+            type: 'paragraph',
+          },
+        ],
+      })
+      .run();
+  }
+
+  toggleCollapsibleOpen() {
+    const open = this.editor?.getAttributes('collapsible')['open'] ?? false;
+    this.editor?.chain().focus().updateAttributes('collapsible', { open: !open }).run();
+  }
+
+  isCollapsibleOpen() {
+    return this.editor?.getAttributes('collapsible')['open'] ?? false;
+  }
+
+  addRowAfter() {
+    this.editor?.chain().focus().addRowAfter().run();
+  }
+
+  addColumnAfter() {
+    this.editor?.chain().focus().addColumnAfter().run();
+  }
+
+  deleteRow() {
+    this.editor?.chain().focus().deleteRow().run();
+  }
+
+  deleteColumn() {
+    this.editor?.chain().focus().deleteColumn().run();
+  }
+
+  toggleHeaderRow() {
+    this.editor?.chain().focus().toggleHeaderRow().run();
+  }
+
+  deleteTable() {
+    this.editor?.chain().focus().deleteTable().run();
+  }
+
+  isTableActive() {
+    this.selectionVersion();
+    return this.editor?.isActive('table') ?? false;
+  }
+
+  private openTableActions(anchor: HTMLElement) {
+    this.tableActionsOverlay?.close();
+
+    const data: TableActionsData = {
+      addRowAfter: () => this.addRowAfter(),
+      addColumnAfter: () => this.addColumnAfter(),
+      deleteRow: () => this.deleteRow(),
+      deleteColumn: () => this.deleteColumn(),
+      toggleHeaderRow: () => this.toggleHeaderRow(),
+      deleteTable: () => this.deleteTable(),
+    };
+
+    this.tableActionsOverlay = this.overlay.open<TableActionsData>(TableActionsComponent, {
+      data,
+      config: {
+        kind: 'popover',
+        anchor,
+        placement: 'top-end',
+        closeOnBackdrop: true,
+        ariaLabel: 'Table actions',
+      },
+    });
+    this.tableActionsOverlay.afterClosed$.subscribe(() => {
+      this.tableActionsOverlay = undefined;
+    });
+  }
+
   openLinkDialog() {
     if (!this.editor) {
       return;
@@ -144,7 +260,7 @@ export class TiptapEditorComponent implements AfterViewInit, OnChanges, OnDestro
 
     const data: LinkDialogData = {
       url: context.url,
-      text: context.text
+      text: context.text,
     };
 
     const ref = this.overlay.open<LinkDialogData, LinkDialogResult>(LinkDialogComponent, {
@@ -152,8 +268,8 @@ export class TiptapEditorComponent implements AfterViewInit, OnChanges, OnDestro
       config: {
         ariaLabel: 'Insert link',
         closeOnBackdrop: true,
-        panelClass: 'fullscreen'
-      }
+        panelClass: 'fullscreen',
+      },
     });
 
     ref.afterClosed$.subscribe((result) => {
@@ -166,7 +282,9 @@ export class TiptapEditorComponent implements AfterViewInit, OnChanges, OnDestro
   }
 
   private handlePaste(event: ClipboardEvent): boolean {
-    const files = Array.from(event.clipboardData?.files ?? []).filter((file) => file.type.startsWith('image/'));
+    const files = Array.from(event.clipboardData?.files ?? []).filter((file) =>
+      file.type.startsWith('image/'),
+    );
     if (files.length === 0) {
       return false;
     }
@@ -186,7 +304,10 @@ export class TiptapEditorComponent implements AfterViewInit, OnChanges, OnDestro
           next: ({ url }) => {
             this.editor?.chain().focus().setImage({ src: url, alt: file.name }).run();
           },
-          error: () => this.uploadError.emit('圖片上傳失敗，請確認格式是 PNG、JPEG 或 WebP，且檔案大小未超過限制。')
+          error: () =>
+            this.uploadError.emit(
+              '圖片上傳失敗，請確認格式是 PNG、JPEG 或 WebP，且檔案大小未超過限制。',
+            ),
         });
       } catch {
         this.uploadError.emit('圖片處理失敗，請換一張圖片再試一次。');
@@ -200,7 +321,7 @@ export class TiptapEditorComponent implements AfterViewInit, OnChanges, OnDestro
         from: 0,
         to: 0,
         text: '',
-        url: ''
+        url: '',
       };
     }
 
@@ -210,16 +331,18 @@ export class TiptapEditorComponent implements AfterViewInit, OnChanges, OnDestro
         from,
         to,
         text: this.editor.state.doc.textBetween(from, to, ' ').trim(),
-        url: this.editor.getAttributes('link')['href'] ?? ''
+        url: this.editor.getAttributes('link')['href'] ?? '',
       };
     }
 
-    return this.getActiveLinkContext() ?? {
-      from,
-      to,
-      text: '',
-      url: this.editor.getAttributes('link')['href'] ?? ''
-    };
+    return (
+      this.getActiveLinkContext() ?? {
+        from,
+        to,
+        text: '',
+        url: this.editor.getAttributes('link')['href'] ?? '',
+      }
+    );
   }
 
   private getActiveLinkContext(): LinkEditContext | null {
@@ -241,12 +364,14 @@ export class TiptapEditorComponent implements AfterViewInit, OnChanges, OnDestro
         linkedTextNodes.push({
           start: offset,
           end: offset + node.nodeSize,
-          mark
+          mark,
         });
       }
     });
 
-    const activeNodeIndex = linkedTextNodes.findIndex((node) => cursorOffset >= node.start && cursorOffset <= node.end);
+    const activeNodeIndex = linkedTextNodes.findIndex(
+      (node) => cursorOffset >= node.start && cursorOffset <= node.end,
+    );
     if (activeNodeIndex === -1) {
       return null;
     }
@@ -277,7 +402,7 @@ export class TiptapEditorComponent implements AfterViewInit, OnChanges, OnDestro
       from,
       to,
       text: state.doc.textBetween(from, to, ' ').trim(),
-      url: href ?? ''
+      url: href ?? '',
     };
   }
 
@@ -286,26 +411,30 @@ export class TiptapEditorComponent implements AfterViewInit, OnChanges, OnDestro
       return;
     }
 
-    this.editor.chain().focus().insertContentAt(
-      {
-        from: context.from,
-        to: context.to
-      },
-      {
-        type: 'text',
-        text: result.text,
-        marks: [
-          {
-            type: 'link',
-            attrs: {
-              href: result.url,
-              target: '_blank',
-              rel: 'noopener noreferrer'
-            }
-          }
-        ]
-      }
-    ).run();
+    this.editor
+      .chain()
+      .focus()
+      .insertContentAt(
+        {
+          from: context.from,
+          to: context.to,
+        },
+        {
+          type: 'text',
+          text: result.text,
+          marks: [
+            {
+              type: 'link',
+              attrs: {
+                href: result.url,
+                target: '_blank',
+                rel: 'noopener noreferrer',
+              },
+            },
+          ],
+        },
+      )
+      .run();
   }
 
   private async optimizeImage(file: File): Promise<File> {
@@ -321,11 +450,15 @@ export class TiptapEditorComponent implements AfterViewInit, OnChanges, OnDestro
     }
 
     context.drawImage(image, 0, 0, width, height);
-    const blob = await this.canvasToBlob(canvas, TiptapEditorComponent.outputMimeType, TiptapEditorComponent.outputQuality);
+    const blob = await this.canvasToBlob(
+      canvas,
+      TiptapEditorComponent.outputMimeType,
+      TiptapEditorComponent.outputQuality,
+    );
     const originalBaseName = file.name.replace(/\.[^.]+$/, '') || 'image';
     return new File([blob], `${originalBaseName}.webp`, {
       type: TiptapEditorComponent.outputMimeType,
-      lastModified: Date.now()
+      lastModified: Date.now(),
     });
   }
 
@@ -346,27 +479,28 @@ export class TiptapEditorComponent implements AfterViewInit, OnChanges, OnDestro
   }
 
   private getScaledDimensions(width: number, height: number) {
-    const scale = Math.min(
-      1,
-      TiptapEditorComponent.maxImageDimension / Math.max(width, height)
-    );
+    const scale = Math.min(1, TiptapEditorComponent.maxImageDimension / Math.max(width, height));
 
     return {
       width: Math.max(1, Math.round(width * scale)),
-      height: Math.max(1, Math.round(height * scale))
+      height: Math.max(1, Math.round(height * scale)),
     };
   }
 
   private canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob> {
     return new Promise((resolve, reject) => {
-      canvas.toBlob((blob) => {
-        if (blob) {
-          resolve(blob);
-          return;
-        }
+      canvas.toBlob(
+        (blob) => {
+          if (blob) {
+            resolve(blob);
+            return;
+          }
 
-        reject(new Error('Canvas export failed.'));
-      }, type, quality);
+          reject(new Error('Canvas export failed.'));
+        },
+        type,
+        quality,
+      );
     });
   }
 

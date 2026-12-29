@@ -15,4 +15,3 @@ export class OverlayRef<TResult = unknown> {
     this.afterClosedSubject.complete();
   }
 }
-

@@ -4,3 +4,4 @@ export * from './lib/overlay/overlay-ref';
 export * from './lib/overlay/overlay.service';
 export * from './lib/overlay/overlay.tokens';
 export * from './lib/article-content';
+export * from './lib/collapsible';

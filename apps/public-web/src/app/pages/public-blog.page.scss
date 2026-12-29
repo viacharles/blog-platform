@@ -333,6 +333,19 @@
             color: #294656;
           }
 
+          details {
+            margin: 1.5rem 0;
+            padding: 0.65rem 0.9rem;
+            border: 1px solid var(--line);
+            border-radius: 0.8rem;
+            background: var(--accent-soft);
+          }
+
+          details summary {
+            cursor: pointer;
+            font-weight: 700;
+          }
+
           hr {
             border: 0;
             border-top: 1px solid var(--line);
@@ -341,6 +354,35 @@
           img {
             max-width: 100%;
             border-radius: 1rem;
+          }
+
+          table {
+            width: auto;
+            min-width: 60%;
+            max-width: 100%;
+            margin: 1.5rem 0;
+            border-collapse: collapse;
+            table-layout: auto;
+          }
+
+          th,
+          td {
+            height: 1.5em;
+            padding: 0.45rem 0.6rem;
+            border: 1px solid var(--line);
+            line-height: 1.5;
+            text-align: left;
+            vertical-align: top;
+          }
+
+          th p,
+          td p {
+            margin: 0;
+          }
+
+          th {
+            background: #f1ede3;
+            font-weight: 700;
           }
         }
       }

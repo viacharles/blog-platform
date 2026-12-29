@@ -1,9 +1,21 @@
 @for (entry of overlay.entries(); track entry.id) {
-  <section class="overlay-backdrop" [attr.aria-label]="entry.config.ariaLabel" role="dialog" aria-modal="true">
+  <section
+    class="overlay-backdrop"
+    [class.popover]="entry.config.kind === 'popover'"
+    [attr.aria-label]="entry.config.ariaLabel"
+    [attr.role]="entry.config.kind === 'popover' ? 'menu' : 'dialog'"
+    [attr.aria-modal]="entry.config.kind === 'popover' ? null : 'true'"
+  >
     <div class="backdrop-hitbox" (click)="entry.config.closeOnBackdrop && entry.ref.close()"></div>
-    <div class="overlay-panel" [ngClass]="entry.config.panelClass">
+    <div
+      class="overlay-panel"
+      [class.popover]="entry.config.kind === 'popover'"
+      [ngClass]="entry.config.panelClass"
+      [style.top.px]="popoverPosition(entry).top"
+      [style.left.px]="popoverPosition(entry).left"
+      [style.transform]="popoverPosition(entry).transform"
+    >
       <ng-container *ngComponentOutlet="entry.component; injector: entry.injector" />
     </div>
   </section>
 }
-

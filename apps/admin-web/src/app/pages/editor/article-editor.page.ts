@@ -39,6 +39,7 @@ export class ArticleEditorPage implements OnInit {
   readonly isLoading = signal(false);
   readonly isSaving = signal(false);
   readonly isPreviewOpen = signal(false);
+  private readonly newArticleSlugSuffix = Date.now().toString();
 
   readonly form = this.fb.nonNullable.group({
     title: ['', [Validators.required, Validators.maxLength(180)]],
@@ -92,6 +93,24 @@ export class ArticleEditorPage implements OnInit {
 
   onContentChange(content: JSONContent) {
     this.content.set(content);
+  }
+
+  onSlugInput(event: Event) {
+    if (this.articleId()) {
+      return;
+    }
+
+    const input = event.target as HTMLInputElement;
+    const baseSlug = input.value
+      .replace(new RegExp(`-${this.newArticleSlugSuffix}$`), '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '');
+
+    this.form.controls.slug.setValue(baseSlug ? `${baseSlug}-${this.newArticleSlugSuffix}` : '', {
+      emitEvent: false,
+    });
   }
 
   togglePreview() {

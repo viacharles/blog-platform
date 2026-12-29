@@ -18,6 +18,15 @@
       background: rgba(24, 22, 18, 0.42);
     }
 
+    &.popover {
+      display: block;
+      padding: 0;
+
+      .backdrop-hitbox {
+        background: transparent;
+      }
+    }
+
     .overlay-panel {
       position: relative;
       width: min(100%, 760px);
@@ -29,7 +38,13 @@
         height: 100%;
         max-height: calc(100vh - 1.5rem);
       }
+
+      &.popover {
+        position: fixed;
+        width: max-content;
+        max-width: min(92vw, 360px);
+        max-height: none;
+      }
     }
   }
 }
-

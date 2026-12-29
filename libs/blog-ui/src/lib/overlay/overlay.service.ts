@@ -25,7 +25,7 @@ export class OverlayService {
 
   open<TData = unknown, TResult = unknown>(
     component: Type<unknown>,
-    options: OverlayOpenOptions<TData> = {}
+    options: OverlayOpenOptions<TData> = {},
   ): OverlayRef<TResult> {
     const id = this.createId();
     const ref = new OverlayRef<TResult>((result) => this.close(id, result));
@@ -33,8 +33,8 @@ export class OverlayService {
       parent: this.parentInjector,
       providers: [
         { provide: OVERLAY_DATA, useValue: options.data },
-        { provide: OVERLAY_REF, useValue: ref }
-      ]
+        { provide: OVERLAY_REF, useValue: ref },
+      ],
     });
 
     this.entriesSignal.update((entries) => [
@@ -47,9 +47,12 @@ export class OverlayService {
         config: {
           closeOnBackdrop: options.config?.closeOnBackdrop ?? true,
           ariaLabel: options.config?.ariaLabel,
-          panelClass: options.config?.panelClass
-        }
-      }
+          panelClass: options.config?.panelClass,
+          kind: options.config?.kind ?? 'modal',
+          anchor: options.config?.anchor,
+          placement: options.config?.placement ?? 'bottom-start',
+        },
+      },
     ]);
 
     return ref;
@@ -67,7 +70,9 @@ export class OverlayService {
   }
 
   private createId() {
-    return globalThis.crypto?.randomUUID?.() ?? `overlay-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    return (
+      globalThis.crypto?.randomUUID?.() ??
+      `overlay-${Date.now()}-${Math.random().toString(16).slice(2)}`
+    );
   }
 }
-

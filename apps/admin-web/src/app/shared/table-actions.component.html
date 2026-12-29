@@ -1,0 +1,57 @@
+<div class="table-actions" role="menu" aria-label="Table actions">
+  <button
+    type="button"
+    role="menuitem"
+    aria-label="Add row"
+    title="Add row"
+    (click)="data.addRowAfter()"
+  >
+    <app-editor-icon name="row-add" />
+  </button>
+  <button
+    type="button"
+    role="menuitem"
+    aria-label="Add column"
+    title="Add column"
+    (click)="data.addColumnAfter()"
+  >
+    <app-editor-icon name="column-add" />
+  </button>
+  <button
+    type="button"
+    role="menuitem"
+    aria-label="Delete row"
+    title="Delete row"
+    (click)="data.deleteRow()"
+  >
+    <app-editor-icon name="row-remove" />
+  </button>
+  <button
+    type="button"
+    role="menuitem"
+    aria-label="Delete column"
+    title="Delete column"
+    (click)="data.deleteColumn()"
+  >
+    <app-editor-icon name="column-remove" />
+  </button>
+  <button
+    type="button"
+    role="menuitem"
+    aria-label="Toggle header row"
+    title="Toggle header row"
+    (click)="data.toggleHeaderRow()"
+  >
+    <app-editor-icon name="header" />
+  </button>
+  <button
+    type="button"
+    class="danger"
+    role="menuitem"
+    aria-label="Delete table"
+    title="Delete table"
+    (click)="data.deleteTable(); close()"
+  >
+    <app-editor-icon name="trash" />
+  </button>
+</div>

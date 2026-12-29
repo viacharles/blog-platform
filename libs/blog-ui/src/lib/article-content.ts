@@ -52,6 +52,20 @@ function renderNode(node: JSONContent, state: RenderState): string {
       return `<li>${renderNodes(node.content ?? [], state).join('')}</li>`;
     case 'blockquote':
       return `<blockquote>${renderNodes(node.content ?? [], state).join('')}</blockquote>`;
+    case 'collapsible': {
+      const open = node.attrs?.['open'] ? ' open' : '';
+      return `<details${open}>${renderNodes(node.content ?? [], state).join('')}</details>`;
+    }
+    case 'collapsibleSummary':
+      return `<summary>${renderInlineNodes(node.content ?? [], state)}</summary>`;
+    case 'table':
+      return `<table>${renderNodes(node.content ?? [], state).join('')}</table>`;
+    case 'tableRow':
+      return `<tr>${renderNodes(node.content ?? [], state).join('')}</tr>`;
+    case 'tableHeader':
+      return `<th>${renderNodes(node.content ?? [], state).join('')}</th>`;
+    case 'tableCell':
+      return `<td>${renderNodes(node.content ?? [], state).join('')}</td>`;
     case 'image': {
       const src = escapeAttribute(String(node.attrs?.['src'] ?? ''));
       if (!src) return '';

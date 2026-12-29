@@ -39,7 +39,12 @@
 
       <label class="field">
         <span>Slug</span>
-        <input type="text" formControlName="slug" placeholder="my-article-slug" />
+        <input
+          type="text"
+          formControlName="slug"
+          placeholder="my-article-slug"
+          (input)="onSlugInput($event)"
+        />
       </label>
 
       <label class="field">

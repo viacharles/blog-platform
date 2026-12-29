@@ -1,12 +1,105 @@
 <div class="editor">
   <div class="toolbar" aria-label="Editor toolbar">
-    <button type="button" class="secondary" [class.active]="editor?.isActive('paragraph')" (click)="setParagraph()">P</button>
-    <button type="button" class="secondary" [class.active]="editor?.isActive('heading', { level: 2 })" (click)="toggleHeading()">H2</button>
-    <button type="button" class="secondary" [class.active]="editor?.isActive('bold')" (click)="toggleBold()">B</button>
-    <button type="button" class="secondary" [class.active]="editor?.isActive('italic')" (click)="toggleItalic()">I</button>
-    <button type="button" class="secondary" [class.active]="editor?.isActive('bulletList')" (click)="toggleBulletList()">List</button>
-    <button type="button" class="secondary" [class.active]="editor?.isActive('codeBlock')" (click)="toggleCodeBlock()">Code</button>
-    <button type="button" class="secondary" [class.active]="editor?.isActive('link')" (click)="openLinkDialog()">Link</button>
+    <button
+      type="button"
+      class="secondary icon-button"
+      aria-label="Paragraph"
+      title="Paragraph"
+      [class.active]="editor?.isActive('paragraph')"
+      (click)="setParagraph()"
+    >
+      <app-editor-icon name="paragraph" />
+    </button>
+    <button
+      type="button"
+      class="secondary icon-button"
+      aria-label="Heading 2"
+      title="Heading 2"
+      [class.active]="editor?.isActive('heading', { level: 2 })"
+      (click)="toggleHeading()"
+    >
+      <app-editor-icon name="heading" />
+    </button>
+    <button
+      type="button"
+      class="secondary icon-button"
+      aria-label="Bold"
+      title="Bold"
+      [class.active]="editor?.isActive('bold')"
+      (click)="toggleBold()"
+    >
+      <app-editor-icon name="bold" />
+    </button>
+    <button
+      type="button"
+      class="secondary icon-button"
+      aria-label="Italic"
+      title="Italic"
+      [class.active]="editor?.isActive('italic')"
+      (click)="toggleItalic()"
+    >
+      <app-editor-icon name="italic" />
+    </button>
+    <button
+      type="button"
+      class="secondary icon-button"
+      aria-label="Bullet list"
+      title="Bullet list"
+      [class.active]="editor?.isActive('bulletList')"
+      (click)="toggleBulletList()"
+    >
+      <app-editor-icon name="list" />
+    </button>
+    <button
+      type="button"
+      class="secondary icon-button"
+      aria-label="Code block"
+      title="Code block"
+      [class.active]="editor?.isActive('codeBlock')"
+      (click)="toggleCodeBlock()"
+    >
+      <app-editor-icon name="code" />
+    </button>
+    <button
+      type="button"
+      class="secondary icon-button"
+      aria-label="Link"
+      title="Link"
+      [class.active]="editor?.isActive('link')"
+      (click)="openLinkDialog()"
+    >
+      <app-editor-icon name="link" />
+    </button>
+    <span class="toolbar-divider" aria-hidden="true"></span>
+    <button
+      type="button"
+      class="secondary icon-button"
+      aria-label="Insert table"
+      title="Insert table"
+      (click)="insertTable()"
+    >
+      <app-editor-icon name="table" />
+    </button>
+    <button
+      type="button"
+      class="secondary icon-button"
+      aria-label="Insert toggle block"
+      title="Insert toggle block"
+      (click)="insertCollapsible()"
+    >
+      <app-editor-icon name="toggle" />
+    </button>
+    @if (editor?.isActive('collapsible')) {
+      <button
+        type="button"
+        class="secondary icon-button"
+        [attr.aria-label]="isCollapsibleOpen() ? 'Collapse' : 'Expand'"
+        [attr.title]="isCollapsibleOpen() ? 'Collapse' : 'Expand'"
+        (click)="toggleCollapsibleOpen()"
+      >
+        <app-editor-icon name="toggle" />
+      </button>
+    }
   </div>
 
   <div #editorHost class="surface"></div>
