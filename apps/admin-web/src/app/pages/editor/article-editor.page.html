@@ -6,9 +6,16 @@
     <div class="actions">
       <a class="button secondary" routerLink="/articles">返回文章列表</a>
       <button type="button" class="secondary" (click)="logout()">Logout</button>
-      <button type="button" class="secondary" [disabled]="isSaving()" (click)="saveDraft()">Save draft</button>
+      <button type="button" class="secondary" [disabled]="isSaving()" (click)="saveDraft()">
+        Save draft
+      </button>
+      <button type="button" class="secondary" (click)="togglePreview()">
+        {{ isPreviewOpen() ? 'Close preview' : 'Preview' }}
+      </button>
       @if (status() === 'Published') {
-        <button type="button" class="secondary" [disabled]="isSaving()" (click)="unpublish()">Unpublish</button>
+        <button type="button" class="secondary" [disabled]="isSaving()" (click)="unpublish()">
+          Unpublish
+        </button>
       } @else {
         <button type="button" [disabled]="isSaving()" (click)="publish()">Publish</button>
       }
@@ -37,7 +44,10 @@
 
       <label class="field">
         <span>Excerpt</span>
-        <textarea formControlName="excerpt" placeholder="Short summary for listings and SEO"></textarea>
+        <textarea
+          formControlName="excerpt"
+          placeholder="Short summary for listings and SEO"
+        ></textarea>
       </label>
 
       <label class="field">
@@ -68,4 +78,20 @@
       }
     </section>
   </section>
+
+  @if (isPreviewOpen()) {
+    <section class="preview-panel">
+      <header class="preview-header">
+        <h2>文章預覽</h2>
+        <p>這是尚未儲存的即時預覽，不會公開文章。</p>
+      </header>
+      <app-article-preview
+        [title]="form.controls.title.value"
+        [excerpt]="form.controls.excerpt.value"
+        [coverImageUrl]="form.controls.coverImageUrl.value"
+        [tags]="form.controls.tags.value"
+        [content]="content()"
+      />
+    </section>
+  }
 </main>

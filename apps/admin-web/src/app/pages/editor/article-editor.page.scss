@@ -48,6 +48,38 @@
   flex: 1;
 }
 
+.preview-panel {
+  max-width: 1180px;
+  margin: 22px auto 0;
+  overflow: hidden;
+  border: 1px solid #e3ded3;
+  border-radius: 10px;
+  background: #f7f5f0;
+}
+
+.preview-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #e3ded3;
+}
+
+.preview-header h2,
+.preview-header p {
+  margin: 0;
+}
+
+.preview-header h2 {
+  font-size: 18px;
+}
+
+.preview-header p {
+  color: #716d66;
+  font-size: 13px;
+}
+
 .status-line {
   display: flex;
   align-items: center;

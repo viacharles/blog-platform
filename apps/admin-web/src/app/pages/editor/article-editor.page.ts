@@ -7,21 +7,22 @@ import { ArticleService } from '../../core/article.service';
 import { AuthService } from '../../core/auth.service';
 import { Article, ArticleStatus, ArticleUpsertRequest } from '../../core/models';
 import { TiptapEditorComponent } from '../../shared/tiptap-editor.component';
+import { ArticlePreviewComponent } from '../../shared/article-preview.component';
 
 const blankContent: JSONContent = {
   type: 'doc',
   content: [
     {
-      type: 'paragraph'
-    }
-  ]
+      type: 'paragraph',
+    },
+  ],
 };
 
 @Component({
   selector: 'app-article-editor-page',
-  imports: [ReactiveFormsModule, RouterLink, TiptapEditorComponent],
+  imports: [ReactiveFormsModule, RouterLink, TiptapEditorComponent, ArticlePreviewComponent],
   templateUrl: './article-editor.page.html',
-  styleUrl: './article-editor.page.scss'
+  styleUrl: './article-editor.page.scss',
 })
 export class ArticleEditorPage implements OnInit {
   private readonly fb = inject(FormBuilder);
@@ -37,13 +38,21 @@ export class ArticleEditorPage implements OnInit {
   readonly notice = signal('');
   readonly isLoading = signal(false);
   readonly isSaving = signal(false);
+  readonly isPreviewOpen = signal(false);
 
   readonly form = this.fb.nonNullable.group({
     title: ['', [Validators.required, Validators.maxLength(180)]],
-    slug: ['', [Validators.required, Validators.maxLength(180), Validators.pattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)]],
+    slug: [
+      '',
+      [
+        Validators.required,
+        Validators.maxLength(180),
+        Validators.pattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+      ],
+    ],
     excerpt: ['', [Validators.maxLength(320)]],
     coverImageUrl: [''],
-    tags: ['']
+    tags: [''],
   });
 
   ngOnInit() {
@@ -77,12 +86,16 @@ export class ArticleEditorPage implements OnInit {
         this.error.set('取消發布失敗。');
         this.isSaving.set(false);
       },
-      complete: () => this.isSaving.set(false)
+      complete: () => this.isSaving.set(false),
     });
   }
 
   onContentChange(content: JSONContent) {
     this.content.set(content);
+  }
+
+  togglePreview() {
+    this.isPreviewOpen.update((isOpen) => !isOpen);
   }
 
   onUploadError(message: string) {
@@ -103,7 +116,7 @@ export class ArticleEditorPage implements OnInit {
         this.error.set('文章載入失敗。');
         this.isLoading.set(false);
       },
-      complete: () => this.isLoading.set(false)
+      complete: () => this.isLoading.set(false),
     });
   }
 
@@ -133,7 +146,7 @@ export class ArticleEditorPage implements OnInit {
         this.error.set('儲存文章失敗。請確認 API server 是否啟動。');
         this.isSaving.set(false);
       },
-      complete: () => this.isSaving.set(false)
+      complete: () => this.isSaving.set(false),
     });
   }
 
@@ -144,9 +157,12 @@ export class ArticleEditorPage implements OnInit {
       slug: value.slug.trim(),
       excerpt: value.excerpt.trim(),
       coverImageUrl: value.coverImageUrl.trim() || null,
-      tags: value.tags.split(',').map((tag) => tag.trim()).filter(Boolean),
+      tags: value.tags
+        .split(',')
+        .map((tag) => tag.trim())
+        .filter(Boolean),
       contentJson: this.content(),
-      status
+      status,
     };
   }
 
@@ -159,7 +175,7 @@ export class ArticleEditorPage implements OnInit {
       slug: article.slug,
       excerpt: article.excerpt,
       coverImageUrl: article.coverImageUrl ?? '',
-      tags: article.tags.join(', ')
+      tags: article.tags.join(', '),
     });
     this.notice.set(notice);
   }

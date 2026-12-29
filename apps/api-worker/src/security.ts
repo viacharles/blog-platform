@@ -9,7 +9,8 @@ function toBase64Url(value: ArrayBuffer | Uint8Array): string {
 }
 
 function fromBase64Url(value: string): Uint8Array {
-  const normalized = value.replaceAll('-', '+').replaceAll('_', '/') + '='.repeat((4 - (value.length % 4)) % 4);
+  const normalized =
+    value.replaceAll('-', '+').replaceAll('_', '/') + '='.repeat((4 - (value.length % 4)) % 4);
   const binary = atob(normalized);
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));
 }
@@ -27,11 +28,18 @@ export async function sha256(value: string): Promise<string> {
 export async function hashPassword(password: string): Promise<string> {
   const salt = new Uint8Array(16);
   crypto.getRandomValues(salt);
-  const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, [
+    'deriveBits',
+  ]);
   const bits = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', salt: salt as unknown as BufferSource, iterations: PASSWORD_HASH_ITERATIONS, hash: 'SHA-256' },
+    {
+      name: 'PBKDF2',
+      salt: salt as unknown as BufferSource,
+      iterations: PASSWORD_HASH_ITERATIONS,
+      hash: 'SHA-256',
+    },
     key,
-    256
+    256,
   );
   return `pbkdf2$${PASSWORD_HASH_ITERATIONS}$${toBase64Url(salt)}$${toBase64Url(bits)}`;
 }
@@ -40,20 +48,32 @@ export async function verifyPassword(password: string, encoded: string): Promise
   const [scheme, iterationText, saltText, expectedText] = encoded.split('$');
   if (scheme !== 'pbkdf2' || !iterationText || !saltText || !expectedText) return false;
 
-  const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
-  const actual = new Uint8Array(await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', salt: fromBase64Url(saltText) as unknown as BufferSource, iterations: Number(iterationText), hash: 'SHA-256' },
-    key,
-    256
-  ));
+  const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, [
+    'deriveBits',
+  ]);
+  const actual = new Uint8Array(
+    await crypto.subtle.deriveBits(
+      {
+        name: 'PBKDF2',
+        salt: fromBase64Url(saltText) as unknown as BufferSource,
+        iterations: Number(iterationText),
+        hash: 'SHA-256',
+      },
+      key,
+      256,
+    ),
+  );
   const expected = fromBase64Url(expectedText);
   if (actual.length !== expected.length) return false;
 
   let difference = 0;
-  for (let index = 0; index < actual.length; index += 1) difference |= actual[index] ^ expected[index];
+  for (let index = 0; index < actual.length; index += 1)
+    difference |= actual[index] ^ expected[index];
   return difference === 0;
 }
 
 export function isValidEmail(value: unknown): value is string {
-  return typeof value === 'string' && value.length <= 320 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  return (
+    typeof value === 'string' && value.length <= 320 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+  );
 }

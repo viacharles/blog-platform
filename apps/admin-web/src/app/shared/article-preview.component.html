@@ -1,0 +1,22 @@
+<article class="preview-article">
+  <p class="preview-label">Preview · Draft</p>
+  @if (tagList().length > 0) {
+    <div class="preview-tags">
+      @for (tag of tagList(); track tag) {
+        <span>{{ tag }}</span>
+      }
+    </div>
+  }
+
+  <h1>{{ title || '未命名文章' }}</h1>
+
+  @if (excerpt) {
+    <p class="preview-excerpt">{{ excerpt }}</p>
+  }
+
+  @if (coverImageUrl) {
+    <img class="preview-cover" [src]="coverImageUrl" [alt]="title || '文章封面'" />
+  }
+
+  <section class="preview-content" [innerHTML]="renderedHtml()"></section>
+</article>
