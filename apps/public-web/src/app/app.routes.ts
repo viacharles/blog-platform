@@ -8,11 +8,12 @@ export const routes: Routes = [
     component: PublicBlogPage
   },
   {
-    path: ':slug',
+    path: ':locale/:slug',
     component: PublicBlogPage
   },
   {
-    path: ':locale/:slug',
+    // Legacy URL compatibility. New links always include the locale segment.
+    path: ':slug',
     component: PublicBlogPage
   }
 ];

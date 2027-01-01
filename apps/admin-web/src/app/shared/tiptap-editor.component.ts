@@ -23,6 +23,7 @@ import { TableKit } from '@tiptap/extension-table';
 import { ImageUploadService } from '../core/image-upload.service';
 import { LinkDialogComponent, LinkDialogData, LinkDialogResult } from './link-dialog.component';
 import { TableActionsComponent, TableActionsData } from './table-actions.component';
+import { CollapsibleActionsComponent, CollapsibleActionsData } from './collapsible-actions.component';
 import { EditorIconComponent } from './editor-icon.component';
 
 const emptyDocument: JSONContent = {
@@ -57,6 +58,7 @@ export class TiptapEditorComponent implements AfterViewInit, OnChanges, OnDestro
   private isApplyingInput = false;
   private pendingLinkContext?: LinkEditContext;
   private tableActionsOverlay?: OverlayRef;
+  private collapsibleActionsOverlay?: OverlayRef;
 
   @Input() content: JSONContent = emptyDocument;
   @Output() contentChange = new EventEmitter<JSONContent>();
@@ -105,6 +107,10 @@ export class TiptapEditorComponent implements AfterViewInit, OnChanges, OnDestro
           const cell = element?.closest('td, th');
           if (cell instanceof HTMLElement) {
             this.openTableActions(cell);
+          }
+          const details = element?.closest('details');
+          if (details instanceof HTMLElement) {
+            this.openCollapsibleActions(details);
           }
           return false;
         },
@@ -190,6 +196,34 @@ export class TiptapEditorComponent implements AfterViewInit, OnChanges, OnDestro
     this.editor?.chain().focus().updateAttributes('collapsible', { open: !open }).run();
   }
 
+  isCollapsibleActive() {
+    this.selectionVersion();
+    return this.editor?.isActive('collapsible') ?? false;
+  }
+
+  openCollapsibleActionsFromToolbar() {
+    const anchor = this.getCollapsibleAnchor();
+    if (anchor) this.openCollapsibleActions(anchor);
+  }
+
+  unwrapCollapsible() {
+    const context = this.getCollapsibleContext();
+    if (!context || !this.editor) return;
+    const transaction = this.editor.state.tr.replaceWith(
+      context.pos,
+      context.pos + context.node.nodeSize,
+      context.node.content,
+    );
+    this.editor.view.dispatch(transaction);
+    this.editor.commands.focus();
+  }
+
+  deleteCollapsible() {
+    const context = this.getCollapsibleContext();
+    if (!context || !this.editor) return;
+    this.editor.chain().focus().deleteRange({ from: context.pos, to: context.pos + context.node.nodeSize }).run();
+  }
+
   isCollapsibleOpen() {
     return this.editor?.getAttributes('collapsible')['open'] ?? false;
   }
@@ -248,6 +282,47 @@ export class TiptapEditorComponent implements AfterViewInit, OnChanges, OnDestro
     this.tableActionsOverlay.afterClosed$.subscribe(() => {
       this.tableActionsOverlay = undefined;
     });
+  }
+
+  private openCollapsibleActions(anchor: HTMLElement) {
+    this.collapsibleActionsOverlay?.close();
+    const data: CollapsibleActionsData = {
+      toggleOpen: () => this.toggleCollapsibleOpen(),
+      unwrap: () => this.unwrapCollapsible(),
+      deleteBlock: () => this.deleteCollapsible(),
+    };
+    this.collapsibleActionsOverlay = this.overlay.open<CollapsibleActionsData>(CollapsibleActionsComponent, {
+      data,
+      config: {
+        kind: 'popover',
+        anchor,
+        placement: 'top-end',
+        closeOnBackdrop: true,
+        ariaLabel: 'Toggle block actions',
+      },
+    });
+    this.collapsibleActionsOverlay.afterClosed$.subscribe(() => {
+      this.collapsibleActionsOverlay = undefined;
+    });
+  }
+
+  private getCollapsibleAnchor() {
+    const node = this.editor?.view.domAtPos(this.editor.state.selection.from).node;
+    const element = node instanceof Element ? node : node?.parentElement;
+    const details = element?.closest('details');
+    return details instanceof HTMLElement ? details : null;
+  }
+
+  private getCollapsibleContext() {
+    if (!this.editor) return null;
+    const { $from } = this.editor.state.selection;
+    for (let depth = $from.depth; depth > 0; depth -= 1) {
+      const node = $from.node(depth);
+      if (node.type.name === 'collapsible') {
+        return { node, pos: $from.before(depth) };
+      }
+    }
+    return null;
   }
 
   openLinkDialog() {

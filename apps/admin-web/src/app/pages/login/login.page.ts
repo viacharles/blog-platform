@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth.service';
 
@@ -14,6 +14,7 @@ export class LoginPage {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   readonly error = signal('');
   readonly isSubmitting = signal(false);
@@ -34,7 +35,11 @@ export class LoginPage {
 
     const { email, password } = this.form.getRawValue();
     this.auth.login(email, password).subscribe({
-      next: () => void this.router.navigateByUrl('/articles'),
+      next: () => {
+        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+        const target = returnUrl?.startsWith('/') ? returnUrl : '/articles';
+        void this.router.navigateByUrl(target);
+      },
       error: () => {
         this.error.set('Email 或密碼不正確。');
         this.isSubmitting.set(false);

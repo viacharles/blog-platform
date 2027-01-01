@@ -43,6 +43,7 @@ export class PublicBlogPage implements OnInit {
   readonly error = signal('');
   readonly isHeaderHidden = signal(false);
   readonly locale = signal('zh-Hant');
+  readonly locales = ['zh-Hant', 'en', 'ja'];
 
   private lastScrollY = 0;
 
@@ -65,6 +66,17 @@ export class PublicBlogPage implements OnInit {
 
   isExpanded(label: string) {
     return this.expandedGroups()[label] ?? false;
+  }
+
+  localeLabel(locale: string) {
+    return locale === 'zh-Hant' ? '中文 (ZH)' : locale === 'ja' ? '日本語 (JA)' : 'English (EN)';
+  }
+
+  switchLocale(event: Event) {
+    const locale = (event.target as HTMLSelectElement).value;
+    const slug = this.currentArticle()?.slug;
+    this.locale.set(locale);
+    void this.router.navigate(slug ? ['/', locale, slug] : ['/', locale]);
   }
 
   openSideMenu() {

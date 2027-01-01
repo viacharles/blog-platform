@@ -1,0 +1,14 @@
+<div class="collapsible-actions" role="menu" aria-label="Toggle block actions">
+  <button type="button" role="menuitem" aria-label="Toggle open state" title="Toggle open state" (click)="toggleOpen()">
+    <app-editor-icon name="toggle" />
+    <span>展開／收合</span>
+  </button>
+  <button type="button" role="menuitem" aria-label="Remove collapsible wrapper" title="Remove collapsible wrapper" (click)="unwrap()">
+    <app-editor-icon name="paragraph" />
+    <span>解除摺疊</span>
+  </button>
+  <button type="button" class="danger" role="menuitem" aria-label="Delete toggle block" title="Delete toggle block" (click)="deleteBlock()">
+    <app-editor-icon name="trash" />
+    <span>刪除區塊</span>
+  </button>
+</div>

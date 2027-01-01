@@ -1,0 +1,31 @@
+:host { display: block; }
+
+.collapsible-actions {
+  display: grid;
+  gap: 4px;
+  min-width: 168px;
+  padding: 6px;
+  border: 1px solid #d6d0c5;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 12px 28px rgba(31, 30, 26, 0.18);
+}
+
+button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #22201b;
+  cursor: pointer;
+  text-align: left;
+}
+
+button:hover,
+button:focus-visible { background: #e8f5fb; outline: none; }
+button.danger { color: #a32828; }

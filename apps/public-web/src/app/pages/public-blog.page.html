@@ -32,10 +32,14 @@
         </svg>
       </a>
 
-      <button type="button" class="locale-switcher">
-        中文 (ZH)
-        <span class="chevron">▾</span>
-      </button>
+      <label class="locale-switcher">
+        <span class="visually-hidden">Language</span>
+        <select [value]="locale()" (change)="switchLocale($event)">
+          @for (item of locales; track item) {
+            <option [value]="item">{{ localeLabel(item) }}</option>
+          }
+        </select>
+      </label>
     </div>
   </header>
 

@@ -64,6 +64,25 @@
 
 .locale-hint { margin: 0 0 0.5rem; color: #687267; font-size: 0.85rem; }
 
+.slug-input-wrap {
+  position: relative;
+}
+
+.slug-input-wrap input {
+  width: 100%;
+  padding-right: 4.5rem;
+}
+
+.slug-suffix {
+  position: absolute;
+  top: 50%;
+  right: 0.8rem;
+  transform: translateY(-50%);
+  color: #7a817b;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
 .writer {
   display: flex;
 }

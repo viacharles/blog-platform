@@ -15,7 +15,8 @@ export type EditorIconName =
   | 'row-remove'
   | 'column-remove'
   | 'header'
-  | 'trash';
+  | 'trash'
+  | 'more';
 
 @Component({
   selector: 'app-editor-icon',
@@ -69,6 +70,9 @@ export type EditorIconName =
         }
         @case ('trash') {
           <path d="M4 7h16M10 11v5M14 11v5M6 7l1 13h10l1-13M9 7V4h6v3" />
+        }
+        @case ('more') {
+          <path d="M5 12h.01M12 12h.01M19 12h.01" />
         }
       }
     </svg>

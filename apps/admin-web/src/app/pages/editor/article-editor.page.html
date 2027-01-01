@@ -4,7 +4,7 @@
       <h1>{{ articleId() ? 'Edit article' : 'Create article' }}</h1>
     </div>
     <div class="actions">
-      <a class="button secondary" [routerLink]="['/', activeLocale(), 'articles']">返回文章列表</a>
+      <a class="button secondary" routerLink="/articles">返回文章列表</a>
       <button type="button" class="secondary" (click)="logout()">Logout</button>
       <button type="button" class="secondary" [disabled]="isSaving()" (click)="saveDraft()">
         Save draft
@@ -34,12 +34,24 @@
     <form class="panel meta" [formGroup]="form">
       <label class="field shared-slug">
         <span>Slug（所有語系共用）</span>
-        <input
-          type="text"
-          formControlName="slug"
-          placeholder="my-article-slug"
-          (input)="onSlugInput($event)"
-        />
+        <div class="slug-input-wrap">
+          <input
+            type="text"
+            formControlName="slugDisplay"
+            placeholder="my-article-slug"
+            aria-label="Slug prefix"
+            (input)="onSlugInput($event)"
+          />
+          @if (slugSuffixPreview()) {
+            <span class="slug-suffix" [title]="form.controls.slug.value">{{ slugSuffixPreview() }}</span>
+          }
+        </div>
+        <input type="hidden" formControlName="slug" />
+      </label>
+
+      <label class="field shared-tags">
+        <span>Tags（所有語系共用）</span>
+        <input type="text" formControlName="tags" placeholder="angular, cms, writing" />
       </label>
 
       <div class="locale-tabs" role="tablist" aria-label="Article languages">
@@ -68,11 +80,6 @@
       <label class="field">
         <span>Cover image URL</span>
         <input type="url" formControlName="coverImageUrl" placeholder="https://..." />
-      </label>
-
-      <label class="field">
-        <span>Tags</span>
-        <input type="text" formControlName="tags" placeholder="angular, cms, writing" />
       </label>
 
       <div class="status-line">

@@ -49,7 +49,7 @@ function normalizeTranslation(input: ArticleTranslationInput) {
 
 function normalizeRequest(input: ArticleUpsertRequest) {
   const legacy = normalizeTranslation({ locale: DEFAULT_LOCALE, slug: input.slug, title: input.title, excerpt: input.excerpt, tags: input.tags, contentJson: input.contentJson });
-  const translations = (input.translations?.length ? input.translations : [legacy]).map((translation) => normalizeTranslation({ ...translation, slug: legacy.slug }));
+  const translations = (input.translations?.length ? input.translations : [legacy]).map((translation) => normalizeTranslation({ ...translation, slug: legacy.slug, tags: legacy.tags }));
   if (!translations.some((translation) => translation.locale === DEFAULT_LOCALE)) translations.push(legacy);
   return { legacy, translations, coverImageUrl: input.coverImageUrl?.trim() || null, status: input.status === 'Published' ? 'Published' as const : 'Draft' as const };
 }

@@ -1,13 +1,15 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { JSONContent } from '@tiptap/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { ArticleService } from '../../core/article.service';
 import { AuthService } from '../../core/auth.service';
 import { Article, ArticleStatus, ArticleTranslationInput, ArticleUpsertRequest } from '../../core/models';
 import { TiptapEditorComponent } from '../../shared/tiptap-editor.component';
 import { ArticlePreviewComponent } from '../../shared/article-preview.component';
+import { EditorDraftRecoveryService, EditorDraftSnapshot } from '../../core/editor-draft-recovery.service';
 
 const blankContent: JSONContent = {
   type: 'doc',
@@ -30,6 +32,8 @@ export class ArticleEditorPage implements OnInit {
   private readonly router = inject(Router);
   private readonly articlesApi = inject(ArticleService);
   private readonly auth = inject(AuthService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly draftRecovery = inject(EditorDraftRecoveryService);
 
   readonly articleId = signal<string | null>(null);
   readonly content = signal<JSONContent>(blankContent);
@@ -39,8 +43,10 @@ export class ArticleEditorPage implements OnInit {
   readonly isLoading = signal(false);
   readonly isSaving = signal(false);
   readonly isPreviewOpen = signal(false);
-  readonly locales = ['zh-Hant', 'en'];
+  readonly isDirty = signal(false);
+  readonly locales = ['zh-Hant', 'en', 'ja'];
   readonly activeLocale = signal('zh-Hant');
+  readonly slugSuffixPreview = signal('');
   private readonly translationDrafts = signal<Record<string, ArticleTranslationInput>>({});
   private readonly newArticleSlugSuffix = Date.now().toString();
 
@@ -57,15 +63,35 @@ export class ArticleEditorPage implements OnInit {
     excerpt: ['', [Validators.maxLength(320)]],
     coverImageUrl: [''],
     tags: [''],
+    slugDisplay: [''],
   });
 
   ngOnInit() {
     const id = this.route.snapshot.paramMap.get('id');
-    this.activeLocale.set(this.route.snapshot.paramMap.get('locale') || 'zh-Hant');
+    this.activeLocale.set('zh-Hant');
     this.articleId.set(id);
+    const unregisterCapture = this.draftRecovery.registerCapture(() => this.captureDraft());
+    this.destroyRef.onDestroy(unregisterCapture);
+    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.isDirty.set(true));
 
     if (id) {
       this.loadArticle(id);
+    } else {
+      this.restoreDraft();
+    }
+  }
+
+  canDeactivate() {
+    if (this.draftRecovery.consumeSkipNavigationWarning()) return true;
+    if (!this.isDirty() || this.isSaving()) return true;
+    return window.confirm('文章尚未儲存，確定要離開編輯頁嗎？');
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  beforeUnload(event: BeforeUnloadEvent) {
+    if (this.isDirty() && !this.isSaving()) {
+      event.preventDefault();
+      event.returnValue = '';
     }
   }
 
@@ -97,6 +123,7 @@ export class ArticleEditorPage implements OnInit {
 
   onContentChange(content: JSONContent) {
     this.content.set(content);
+    this.isDirty.set(true);
   }
 
   onSlugInput(event: Event) {
@@ -112,9 +139,13 @@ export class ArticleEditorPage implements OnInit {
       .replace(/-+/g, '-')
       .replace(/^-|-$/g, '');
 
-    this.form.controls.slug.setValue(baseSlug ? `${baseSlug}-${this.newArticleSlugSuffix}` : '', {
+    const fullSlug = baseSlug ? `${baseSlug}-${this.newArticleSlugSuffix}` : '';
+    this.form.controls.slugDisplay.setValue(baseSlug, { emitEvent: false });
+    this.form.controls.slug.setValue(fullSlug, {
       emitEvent: false,
     });
+    this.slugSuffixPreview.set(baseSlug ? `-${this.newArticleSlugSuffix.slice(0, 4)}…` : '');
+    this.isDirty.set(true);
   }
 
   togglePreview() {
@@ -122,7 +153,7 @@ export class ArticleEditorPage implements OnInit {
   }
 
   localeLabel(locale: string) {
-    return locale === 'zh-Hant' ? '繁體中文' : 'English';
+    return locale === 'zh-Hant' ? '繁體中文' : locale === 'ja' ? '日本語' : 'English';
   }
 
   switchLocale(locale: string) {
@@ -131,10 +162,6 @@ export class ArticleEditorPage implements OnInit {
     this.activeLocale.set(locale);
     const draft = this.translationDrafts()[locale];
     this.applyDraft(draft);
-    const segments = this.articleId()
-      ? ['/', locale, 'articles', this.articleId()!, 'edit']
-      : ['/', locale, 'articles', 'new'];
-    void this.router.navigate(segments, { replaceUrl: true });
   }
 
   onUploadError(message: string) {
@@ -179,7 +206,7 @@ export class ArticleEditorPage implements OnInit {
       next: (article) => {
         this.applyArticle(article, status === 'Published' ? 'Article published.' : 'Draft saved.');
         if (!id) {
-          void this.router.navigate(['/', this.activeLocale(), 'articles', article.id, 'edit'], { replaceUrl: true });
+          void this.router.navigate(['/articles', article.id, 'edit'], { replaceUrl: true });
         }
       },
       error: () => {
@@ -196,15 +223,16 @@ export class ArticleEditorPage implements OnInit {
     const drafts = Object.values(this.translationDrafts()).filter((draft) => draft.title.trim() && draft.slug.trim());
     const defaultDraft = this.translationDrafts()['zh-Hant'];
     if (!defaultDraft) throw new Error('繁體中文內容為必填。');
+    const sharedTags = value.tags.split(',').map((tag) => tag.trim()).filter(Boolean);
     return {
       title: defaultDraft.title,
       slug: defaultDraft.slug,
       excerpt: defaultDraft.excerpt,
       coverImageUrl: value.coverImageUrl.trim() || null,
-      tags: defaultDraft.tags,
+      tags: sharedTags,
       contentJson: defaultDraft.contentJson,
       status,
-      translations: drafts,
+      translations: drafts.map((draft) => ({ ...draft, tags: sharedTags })),
     };
   }
 
@@ -222,10 +250,13 @@ export class ArticleEditorPage implements OnInit {
       tags: translation.tags,
       contentJson: translation.contentJson ?? blankContent,
     }])));
-    const locale = this.route.snapshot.paramMap.get('locale') || 'zh-Hant';
+    const locale = this.activeLocale();
     this.activeLocale.set(locale);
-    this.form.patchValue({ coverImageUrl: article.coverImageUrl ?? '' });
+    this.form.patchValue({ coverImageUrl: article.coverImageUrl ?? '', tags: article.tags.join(', ') }, { emitEvent: false });
+    this.setSlugDisplay(article.slug);
     this.applyDraft(this.translationDrafts()[locale] ?? this.translationDrafts()['zh-Hant']);
+    this.isDirty.set(false);
+    this.restoreDraft();
     this.notice.set(notice);
   }
 
@@ -248,6 +279,48 @@ export class ArticleEditorPage implements OnInit {
   private applyDraft(draft?: ArticleTranslationInput) {
     const value = draft ?? { locale: this.activeLocale(), title: '', slug: '', excerpt: '', tags: [], contentJson: blankContent };
     this.content.set(value.contentJson ?? blankContent);
-    this.form.patchValue({ title: value.title, excerpt: value.excerpt, tags: value.tags.join(', ') });
+    this.form.patchValue({ title: value.title, excerpt: value.excerpt }, { emitEvent: false });
+  }
+
+  private setSlugDisplay(slug: string) {
+    const match = slug.match(/^(.*)-(\d{10,})$/);
+    const base = match?.[1] ?? slug;
+    const suffix = match?.[2] ?? '';
+    this.form.patchValue({ slug, slugDisplay: base });
+    this.slugSuffixPreview.set(suffix ? `-${suffix.slice(0, 4)}…` : '');
+  }
+
+  private draftKey() {
+    return `${this.activeLocale()}:${this.articleId() ?? 'new'}`;
+  }
+
+  private captureDraft(): EditorDraftSnapshot {
+    const value = this.form.getRawValue();
+    return {
+      key: this.draftKey(),
+      title: value.title,
+      slug: value.slug,
+      excerpt: value.excerpt,
+      coverImageUrl: value.coverImageUrl,
+      tags: value.tags,
+      content: this.content(),
+    };
+  }
+
+  private restoreDraft() {
+    const draft = this.draftRecovery.consume(this.draftKey());
+    if (!draft) return;
+    this.form.patchValue({
+      title: draft.title,
+      slug: draft.slug,
+      slugDisplay: draft.slug.replace(/-\d{10,}$/, ''),
+      excerpt: draft.excerpt,
+      coverImageUrl: draft.coverImageUrl,
+      tags: draft.tags,
+    }, { emitEvent: false });
+    this.content.set(draft.content);
+    this.slugSuffixPreview.set(draft.slug.match(/-(\d{10,})$/)?.[1] ? `-${draft.slug.match(/-(\d{10,})$/)?.[1]?.slice(0, 4)}…` : '');
+    this.isDirty.set(true);
+    this.notice.set('已還原登入前尚未儲存的內容。');
   }
 }
